@@ -2,14 +2,14 @@
 
 从 0.13.0 起，Hub 通过公开插件接口提供 **`hub_spawn_teammate`**，为原生 Team 成员指定模型路由。Lead 可以使用任意已配置模型，成员可使用另一模型；不需要修改 DSH 源码或安装宿主补丁。
 
-最低要求为 `@deepseek-ai/dsh` **0.2.2-rc.1**。需要启用原生 Team bundle、配置可用模型与 Hub 路由，并开始新会话。只有原生 Team、条件工具、本地子代理后端、模型选择及持久化接口齐备时，插件才暴露入口；不会向旧宿主或原生工具塞入未知参数。
+最低要求为 `@deepseek-ai/dsh` **0.2.2-rc.1**。在 0.2.2-rc.1 上需要启用原生 Team bundle；在 0.3.0-rc.2 上 Team 工具已内置，需在根会话开启 Team 模式。配置可用模型与 Hub 路由，并开始新会话。只有所需的公开子代理与 Team 接口齐备时，插件才暴露入口；不会向旧宿主或原生工具塞入未知参数。
 
 ## 选择正确的入口
 
 | 入口 | 模型与角色 |
 |---|---|
 | 官方 `subagent` | 独立子任务；按实际工具 schema 选择 provider/model，具名角色使用 `agent_preset` |
-| 原生 `spawn_teammate` | 保持原生行为；当前 fresh/fork 均继承 Lead 模型，没有独立模型输入 |
+| 原生 `spawn_teammate`（仅 0.2.2-rc.1） | 保持原生行为；当前 fresh/fork 均继承 Lead 模型，没有独立模型输入 |
 | 插件 `hub_spawn_teammate` | 为原生 Team 成员显式传 Hub `route` 与可选 `role`，支持 fresh/fork 历史 |
 
 `context` 选择历史来源，`route` 选择模型。Lead 不绑定 GPT；已使用 Qoder 的 Qwen4 和 DeepSeek-Flash 分别担任 Lead 完成真实验证。
@@ -57,6 +57,8 @@
 
 ## 运行方式与边界
 
+以下「首次请求前绑定」等细节针对 0.2.2-rc.1 的原生 Team 扩展入口。0.3.0-rc.2 改用标准 `subagent` / `subagent_fork` 与 Team 模式：`hub_spawn_teammate` 仅在 Team 模式开启后可见，成员经 `ctx.subagents.startActivation` 的 `spawn` / `fork` provider 和 `agentOptions` 创建；绑定记录、模型钉住、角色指令、预检与冷恢复相同，但不再使用 `prepareContinuable` 自定义后端，也没有会话捕获的 allowlist（改读实时授权路由）。普通原生 Team 成员不产生 Hub 绑定。
+
 - **首次请求前绑定。** 插件通过公开子代理后端的 `prepareContinuable` 得到预留成员 ID，保存精确绑定，在等待式 `agent/created` 边界调用 `agent.model.select()`。完成持久化后才释放首次输入，不改请求对象、原生 descriptor 或会话格式。
 - **消息与任务仍属原生 Team。** 发送消息、自动回传、任务板、成员生命周期与恢复继续由原生服务管理。绑定使用插件投影，按精确父/子 ID 恢复。
 - **角色只应用指令与模型范围。** Team 工具组合仍继承原生环境；自定义 `basePreset` 会被拒绝，不能把角色选择当成完整 Agent Preset 切换。独立 `subagent` 仍使用现有具名预设能力。
@@ -74,7 +76,7 @@
 
 ## 验证证据
 
-自动回归通过 **285 项单测、31 项普通运行时断言、8 项原生 Team 断言、58 项跨模型 Team 断言**及安装 SDK 插槽回归。58 项专项包括初始进程 41 项和第二个 OS 进程恢复 17 项，使用模拟适配器及拦截模型流，不访问真实供应商。
+自动回归通过 **316 项单测、31 项普通运行时断言、8 项原生 Team 断言、58 项跨模型 Team 断言（0.2.2-rc.1）及 0.3.0-rc.2 的 44+17 项 Team 路由断言**及安装 SDK 插槽回归。58 项专项包括初始进程 41 项和第二个 OS 进程恢复 17 项，使用模拟适配器及拦截模型流，不访问真实供应商。
 
 ```bash
 HUB_ROUTED_TEAM_E2E=true bash packages/subagent-hub/test/e2e/run.sh

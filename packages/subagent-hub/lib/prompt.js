@@ -9,7 +9,7 @@ import { allowedModels, routeLabel, routeSummary } from './router.js'
  * @typedef {import('./guard.js').GuardAgent & { description: string, needs?: string[] }} PromptAgent
  * @typedef {{ routes: Map<string, Route>, agents: PromptAgent[], tags: string[], problems: string[] }} PromptCatalog
  * @typedef {{ name: string, agentPreset: boolean, model: boolean, nameInput?: boolean, effort?: boolean }} DelegationInputs
- * @typedef {{ agentPreset: boolean, model: boolean, independent?: DelegationInputs[], team?: { model: boolean, agentPreset?: boolean, effort?: boolean, hubRouting?: boolean } }} PromptParameters
+ * @typedef {{ agentPreset: boolean, model: boolean, independent?: DelegationInputs[], team?: { model: boolean, agentPreset?: boolean, effort?: boolean, hubRouting?: boolean, nativeTool?: boolean } }} PromptParameters
  */
 
 /**
@@ -46,20 +46,23 @@ export function promptSection({ catalog, params, limit = 0, limitTools = ['subag
       lines.push('For a durable Team member on a chosen Hub model, call `hub_spawn_teammate` with `name`, `description`, `prompt`, and `route` (the exact Hub route ID listed below). `context=fresh` starts without Lead history; `context=fork` copies completed history; both use the selected route. The Lead keeps its own model.')
       lines.push('Optionally pass `role` as an exact Hub role ID to apply its instruction snapshot and route limits. A member name never implies a role. This entry keeps the native inherited tool composition; roles with a custom basePreset are unsupported. Do not claim it applied a separate Agent Preset.')
       lines.push('Use the returned `target` with native send_message and shared task ownership. Initial-message acceptance is not task completion. The member model is pinned and restored from persisted selection; later configuration changes do not silently retarget existing members.')
-      lines.push('The native roster may display the model from inherited creation options rather than later durable model selections. The Hub creation result reports the selected route; actual request records in the Hub overview are the evidence of the model used. Do not infer an actual request from the native roster model label alone.')
+      if (params.team.nativeTool !== false) lines.push('The native roster may display the model from inherited creation options rather than later durable model selections. The Hub creation result reports the selected route; actual request records in the Hub overview are the evidence of the model used. Do not infer an actual request from the native roster model label alone.')
     }
-    if (params.team.model) {
-      lines.push('`spawn_teammate` exposes model selection in this composition; choose provider and model from the configured child routes.')
-    } else {
-      lines.push(params.team.agentPreset
-        ? '`spawn_teammate` has no `provider` or `model` input in this runtime. Both `context=fresh` and `context=fork` inherit the Lead model; context selects history, not a different model. The Hub rejects a teammate whose inherited model is outside the configured child routes.'
-        : '`spawn_teammate` has no `provider`, `model`, or `agent_preset` input in this runtime. Both `context=fresh` and `context=fork` inherit the Lead model; context selects history, not a different model. The Hub rejects a teammate whose inherited model is outside the configured child routes.')
-      const alternatives = (params.independent ?? []).filter(tool => tool.model).map(tool => `\`${tool.name}\``)
-      if (alternatives.length > 0) lines.push(`For an explicit child model requirement, use ${alternatives.join(' or ')} with the provider/model inputs its schema exposes.`)
-      else if (!params.team.hubRouting) lines.push('No visible independent delegation tool exposes model selection. If the inherited model cannot satisfy the requested model requirement, explain this limitation before delegating; do not start a different model and apologize afterwards.')
+    // 0.3+ reuses native subagent/subagent_fork for Team work; only the legacy 0.2.2 host has spawn_teammate.
+    if (params.team.nativeTool !== false) {
+      if (params.team.model) {
+        lines.push('`spawn_teammate` exposes model selection in this composition; choose provider and model from the configured child routes.')
+      } else {
+        lines.push(params.team.agentPreset
+          ? '`spawn_teammate` has no `provider` or `model` input in this runtime. Both `context=fresh` and `context=fork` inherit the Lead model; context selects history, not a different model. The Hub rejects a teammate whose inherited model is outside the configured child routes.'
+          : '`spawn_teammate` has no `provider`, `model`, or `agent_preset` input in this runtime. Both `context=fresh` and `context=fork` inherit the Lead model; context selects history, not a different model. The Hub rejects a teammate whose inherited model is outside the configured child routes.')
+        const alternatives = (params.independent ?? []).filter(tool => tool.model).map(tool => `\`${tool.name}\``)
+        if (alternatives.length > 0) lines.push(`For an explicit child model requirement, use ${alternatives.join(' or ')} with the provider/model inputs its schema exposes.`)
+        else if (!params.team.hubRouting) lines.push('No visible independent delegation tool exposes model selection. If the inherited model cannot satisfy the requested model requirement, explain this limitation before delegating; do not start a different model and apologize afterwards.')
+      }
+      if (params.team.agentPreset) lines.push('With `context=fresh`, pass `agent_preset` to choose a Hub role for the teammate, and `name` only for its durable Team identity. `context=fork` keeps the inherited composition and cannot select an independent preset. A role\'s route limits apply before the member starts.')
+      else if (agents.length > 0 && params.team.model) lines.push('This Team tool has no `agent_preset` input. The named-role catalog is informational for Team creation; do not infer a role from a teammate name.')
     }
-    if (params.team.agentPreset) lines.push('With `context=fresh`, pass `agent_preset` to choose a Hub role for the teammate, and `name` only for its durable Team identity. `context=fork` keeps the inherited composition and cannot select an independent preset. A role\'s route limits apply before the member starts.')
-    else if (agents.length > 0 && params.team.model) lines.push('This Team tool has no `agent_preset` input. The named-role catalog is informational for Team creation; do not infer a role from a teammate name.')
   }
   if (agents.length > 0) {
     lines.push('', 'Named agents:')
@@ -84,6 +87,8 @@ export function promptSection({ catalog, params, limit = 0, limitTools = ['subag
     if ([...routes.values()].some(route => route.reasoningEffort !== undefined)) {
       const scope = params.team?.effort
         ? 'The same route default applies to `spawn_teammate`, whose schema exposes `reasoning_effort`; pass it explicitly. Workflow has no such guidance.'
+        : params.team?.hubRouting && params.team.nativeTool === false
+        ? 'The same route default applies to `hub_spawn_teammate`, whose schema exposes `reasoning_effort`; pass it explicitly. Workflow has no such guidance.'
         : nativeNamed ? 'This route effort guidance does not apply to `workflow`.'
         : 'This route effort guidance does not apply to `spawn_teammate` or `workflow`.'
       if (nativeNamed) lines.push('On this native named-subagent host, explicit `provider`/`model` selection without effort uses the model default, even for the parent route. `reasoning_effort` requires both `provider` and `model`; when correcting inherited effort, pass all three together.')

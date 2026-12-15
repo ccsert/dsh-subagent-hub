@@ -104,7 +104,7 @@ pnpm --dir "${DSH_PROFILE_DIR:?}" remove dsh-subagent-hub
 
 ## Team 与继承模型
 
-需要指定 Team 成员模型时，使用插件的 `hub_spawn_teammate`，传入 Hub `route` 与可选 `role`，`context` 选择 fresh/fork 历史。Lead 可使用其它模型。原生 `spawn_teammate` 仍继承 Lead；不要向它添加未声明的模型参数。Hub 角色仅应用指令与模型范围，自定义 `basePreset` 不适用于 Team 入口。见 [Team 模型路由](team-model-routing.md)。
+需要指定 Team 成员模型时，使用插件的 `hub_spawn_teammate`，传入 Hub `route` 与可选 `role`，`context` 选择 fresh/fork 历史。Lead 可使用其它模型。0.3.0-rc.2 上需先在根会话开启 Team 模式，入口才可见；成员通过公开子代理接口创建，沿用同一模型钉住与角色限制。0.2.2-rc.1 的原生 `spawn_teammate` 仍继承 Lead；不要向它添加未声明的模型参数。Hub 角色仅应用指令与模型范围，自定义 `basePreset` 不适用于 Team 入口。见 [Team 模型路由](team-model-routing.md)。
 
 在设置页点击 **配置助手**，或新会话选择 **Hub 配置助手**，即可通过对话设计角色、预览并保存配置。先保存或放弃设置页的草稿再打开助手。见[配置助手与角色设置](configuration-assistant.md)。
 

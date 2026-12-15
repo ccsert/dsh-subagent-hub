@@ -26,6 +26,9 @@ class FixtureAdapter extends LlmAdapter {
 
 export async function runRoutedTeamChecks(ctx, config, report, { waitFor, requestRecords, streamRecords, children }) {
   const teams = ctx.get('agentTeams')
+  const modernTeam = typeof teams.setEnabled === 'function'
+  // 0.3 renamed the send_message target field from target to agent.
+  const messageArgs = (target, message) => modernTeam ? { agent: target, message } : { target, message }
   ctx.llm.registerAdapter(PROVIDERS, new FixtureAdapter())
   const check = (name, condition, detail) => {
     report.routedTeam ??= { phase: config.routedPhase ?? 'initial', checks: {} }
@@ -38,6 +41,11 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
     await ctx.settings.mutate('subagent-hub', Object.entries(changes).map(([key, value]) => ({ op: 'set', path: [key], value })), snapshot().revision)
     await ctx.subagentHub.whenSettled()
   }
+  const memberCount = async rootAgent => {
+    if (typeof teams.listMembers === 'function') return teams.listMembers(rootAgent).length
+    const rows = await ctx.subagents.listDescendants(rootAgent.id)
+    return rows.filter(row => row.kind === 'child' && row.parentId === String(rootAgent.id)).length
+  }
   const ready = await waitFor(() => ctx.subagentHub.teamRouting?.ready ? true : undefined, 5000)
   check('public-plugin-extension-ready', ready, ctx.subagentHub.teamRouting?.capabilities())
   const call = async (agent, name, args, signal = new AbortController().signal) => {
@@ -49,7 +57,8 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
     meta: { cwd: config.cwd, agentPreset: 'standard' }, setup: async scope => { await ctx.agentPresets.mount(scope, 'standard') } })
   const waitIdle = async agent => {
     await agent.whenIdle()
-    await ctx.subagents.waitForChildren(agent)
+    if (typeof ctx.subagents.waitForChildren === 'function') await ctx.subagents.waitForChildren(agent)
+    else if (typeof ctx.subagents.waitForTreeWork === 'function') await ctx.subagents.waitForTreeWork(agent)
     await agent.whenIdle()
   }
   const requestOf = id => requestRecords.filter(row => row.id === id)
@@ -72,7 +81,7 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
         const handle = await ctx.agents.resume({ resumeSessionId: root.id, agentOptions: { provider: root.provider, model: root.model }, setup: async scope => { await ctx.agentPresets.mount(scope, 'standard') } })
         handles.push(handle)
         for (const member of root.members) {
-          const sent = await call(handle.agent, 'send_message', { target: member.target, message: `HUB-ROUTED-RECOVERY-${member.target} Reply once after process restart.` })
+          const sent = await call(handle.agent, 'send_message', messageArgs(member.target, `HUB-ROUTED-RECOVERY-${member.target} Reply once after process restart.`))
           check(`recover-message-${member.target}`, !sent.isError, sent.error?.message)
           const requested = await waitFor(() => requestOf(member.childId).length ? true : undefined)
           const observed = await observe(member.childId)
@@ -97,9 +106,18 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
     await ctx.sessions.flush(root.session)
     const before = requestOf(root.id)
     check('lead-initial-model', before.length > 0 && before.every(row => row.provider === PROVIDERS[0] && row.model === 'gpt-lead'), { requests: before, status: root.status, seq: root.session.seq, model: root.model.current(), projection: ctx.sessionProjections.snapshot(root.session, ['modelSelection', 'inbox', 'turnBoundary']).values, streams: streamRecords })
-    const toolSet = await resolveToolSet(ctx, root, new AbortController().signal)
-    try { check('lead-sees-routed-team-tool', toolSchemas(ctx, root, toolSet).some(tool => tool.name === 'hub_spawn_teammate')) }
-    finally { toolSet.dispose() }
+    const toolVisible = async () => {
+      const toolSet = await resolveToolSet(ctx, root, new AbortController().signal)
+      try { return toolSchemas(ctx, root, toolSet).some(tool => tool.name === 'hub_spawn_teammate') }
+      finally { toolSet.dispose() }
+    }
+    if (modernTeam) {
+      // DSH 0.3 exposes the Hub Team entry only after the root enables Team mode.
+      check('hub-tool-hidden-until-team-mode', !(await toolVisible()))
+      await teams.setEnabled(root, true)
+      for (let attempt = 0; attempt < 50 && !(await toolVisible()); attempt++) await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    check('lead-sees-routed-team-tool', await toolVisible())
     const section = (await ctx.systemPrompt.assemble({ scope: root })).sections.find(section => section.name === 'dsh-subagent-hub')?.text
     check('lead-catalog-has-explicit-route-and-role', section?.includes('hub_spawn_teammate') && section.includes('Hub route ID "minimax"') && section.includes('Hub Team role ID: "builder"'), section)
 
@@ -118,31 +136,47 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
       const childId = result.value.childId
       check(`member-cannot-create-${context}`, observed.requests.every(request => request.routedToolVisible === false))
       const count = requestOf(childId).length
-      const wake = await call(root, 'send_message', { target: result.value.target, message: `HUB-ROUTED-WAKE-${context} Reply again.` })
+      const wake = await call(root, 'send_message', messageArgs(result.value.target, `HUB-ROUTED-WAKE-${context} Reply again.`))
       check(`wake-accepted-${context}`, !wake.isError, wake.error?.message)
       await waitFor(() => requestOf(childId).length > count ? true : undefined)
       await observe(childId)
       check(`wake-keeps-model-${context}`, requestOf(childId).length > count && requestOf(childId).slice(count).every(row => row.provider === PROVIDERS[1] && row.model === routes[0].model), requestOf(childId))
       manifest.roots[0].members.push({ target: result.value.target, childId, provider: PROVIDERS[1], model: routes[0].model, roleMarker: 'HUB-TEAM-ROLE-MARKER' })
     }
-    const beforeMembers = teams.listMembers(root).length
+    if (modernTeam) {
+      // A plain native subagent is a Team member but never receives a Hub binding or pinned route.
+      const plain = await ctx.subagents.startActivation({ provider: 'spawn', name: 'plain-member', label: 'Unbound native Team member',
+        prompt: [{ type: 'text', text: 'HUB-ROUTED-UNBOUND Reply once.' }], parent: root, delivery: 'parent', signal: new AbortController().signal })
+      const plainId = String(plain.childId)
+      await waitFor(() => requestOf(plainId).length ? true : undefined)
+      const plainAgent = ctx.agents.get(plainId) ?? children.get(plainId)?.agent
+      const plainAssignment = plainAgent ? ctx.subagentHub.teamRouting.state(plainAgent).assignment : undefined
+      check('plain-native-member-unbound', !!plainAgent && plainAssignment === null, plainAssignment)
+      check('plain-native-member-uses-lead-model', requestOf(plainId).length > 0 && requestOf(plainId).every(row => row.provider === PROVIDERS[0] && row.model === 'gpt-lead'), requestOf(plainId))
+    }
+    const beforeMembers = await memberCount(root)
     const forbidden = await call(root, 'hub_spawn_teammate', { name: 'wrong-role', description: 'Should reject', prompt: 'Do not run', route: 'deepseek', role: 'builder' })
-    check('role-route-rejected-before-roster', forbidden.isError && teams.listMembers(root).length === beforeMembers, forbidden.error?.message)
+    check('role-route-rejected-before-roster', forbidden.isError && (await memberCount(root)) === beforeMembers, forbidden.error?.message)
     const missing = await call(root, 'hub_spawn_teammate', { name: 'unknown-route', description: 'Should reject', prompt: 'Do not run', route: 'missing' })
-    check('unknown-route-rejected-before-roster', missing.isError && teams.listMembers(root).length === beforeMembers, missing.error?.message)
+    check('unknown-route-rejected-before-roster', missing.isError && (await memberCount(root)) === beforeMembers, missing.error?.message)
     const badEffort = await call(root, 'hub_spawn_teammate', { name: 'bad-effort', description: 'Should reject', prompt: 'Do not run', route: 'minimax', reasoning_effort: 'invented' })
-    check('unknown-effort-rejected-before-roster', badEffort.isError && teams.listMembers(root).length === beforeMembers, badEffort.error?.message)
+    check('unknown-effort-rejected-before-roster', badEffort.isError && (await memberCount(root)) === beforeMembers, badEffort.error?.message)
     const duplicate = await call(root, 'hub_spawn_teammate', { name: 'minimax-fresh', description: 'Should reject', prompt: 'Do not run', route: 'minimax' })
-    check('duplicate-name-rejected-before-roster', duplicate.isError && teams.listMembers(root).length === beforeMembers, duplicate.error?.message)
+    check('duplicate-name-rejected-before-roster', duplicate.isError && (await memberCount(root)) === beforeMembers, duplicate.error?.message)
     const noContext = await call(root, 'hub_spawn_teammate', { name: 'missing-context', description: 'Should reject before reservation', prompt: 'Do not run', route: 'no-context', context: 'fork' })
-    check('fork-without-context-rejected-before-roster', noContext.isError && teams.listMembers(root).length === beforeMembers, noContext.error?.message)
+    check('fork-without-context-rejected-before-roster', noContext.isError && (await memberCount(root)) === beforeMembers, noContext.error?.message)
     check('fork-context-error-is-actionable', /contextWindow/.test(noContext.error?.message))
     let bypass
-    try {
-      await ctx.subagents.startActivation({ provider: 'hub-team-spawn', delivery: 'caller', label: 'Unbound backend bypass',
-        request: { parent: root, prompt: [{ type: 'text', text: 'Do not run an unbound Team backend' }] }, signal: new AbortController().signal })
-    } catch (error) { bypass = error.message }
-    check('backend-bypass-rejected-without-binding', /explicit, validated Hub creation/.test(bypass ?? '') && teams.listMembers(root).length === beforeMembers, bypass)
+    if (modernTeam) {
+      // 0.3 removed the Hub custom Team backends: only hub_spawn_teammate creates a binding.
+      check('backend-bypass-rejected-without-binding', (await memberCount(root)) === beforeMembers, 'plain native subagent is unbound; see plain-native-member-unbound')
+    } else {
+      try {
+        await ctx.subagents.startActivation({ provider: 'hub-team-spawn', delivery: 'caller', label: 'Unbound backend bypass',
+          request: { parent: root, prompt: [{ type: 'text', text: 'Do not run an unbound Team backend' }] }, signal: new AbortController().signal })
+      } catch (error) { bypass = error.message }
+      check('backend-bypass-rejected-without-binding', /explicit, validated Hub creation/.test(bypass ?? '') && teams.listMembers(root).length === beforeMembers, bypass)
+    }
     const reviewer = await call(root, 'hub_spawn_teammate', { name: 'deepseek-review', description: 'A different provider in the same Team', prompt: 'HUB-ROUTED-REVIEW Reply once.', route: 'deepseek', role: 'reviewer' })
     check('second-member-provider-created', !reviewer.isError, reviewer.error?.message)
     await waitFor(() => requestOf(reviewer.value.childId).length ? true : undefined)
@@ -155,11 +189,11 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
     await waitIdle(root)
     const requestCount = requestOf(first.childId).length
     await configure({ agents: roles.map(role => role.id === 'builder' ? { ...role, routes: ['deepseek'] } : role) })
-    await call(root, 'send_message', { target: first.target, message: 'HUB-ROUTED-FORBIDDEN-WAKE Do not run outside the changed role policy.' })
+    await call(root, 'send_message', messageArgs(first.target, 'HUB-ROUTED-FORBIDDEN-WAKE Do not run outside the changed role policy.'))
     await waitIdle(root)
     check('narrower-role-blocks-wake-before-request', requestOf(first.childId).length === requestCount)
     await configure({ agents: roles })
-    const restoredWake = await call(root, 'send_message', { target: first.target, message: 'HUB-ROUTED-RESTORED-WAKE Reply after restoring the role.' })
+    const restoredWake = await call(root, 'send_message', messageArgs(first.target, 'HUB-ROUTED-RESTORED-WAKE Reply after restoring the role.'))
     check('restored-role-can-wake-again', !restoredWake.isError, restoredWake.error?.message)
     await waitFor(() => requestOf(first.childId).length > requestCount ? true : undefined)
     await observe(first.childId)
@@ -178,6 +212,7 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'HUB-ROUTED-ALTERNATIVE-LEAD Reply once.' }], source: { kind: 'user' } }))
     await waitFor(() => requestOf(agent.id).length ? true : undefined)
     await waitIdle(agent)
+    if (modernTeam) await teams.setEnabled(agent, true)
     const child = await call(agent, 'hub_spawn_teammate', { name: 'alternative-worker', description: 'MiniMax member under another Lead', prompt: 'HUB-ROUTED-ALTERNATIVE-WORKER Reply once.', route: 'minimax', role: 'builder' })
     check('non-gpt-lead-creates-selected-member', !child.isError, child.error?.message)
     await waitFor(() => requestOf(child.value.childId).length ? true : undefined)

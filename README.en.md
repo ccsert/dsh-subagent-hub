@@ -15,13 +15,13 @@
 
 Version 0.14.0 supports native named delegation on rc.2 and improves Settings and the agent overview. See the [rc.2 compatibility and verification notes](docs/compatibility-rc2.md).
 
-0.14.0 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; the legacy Team creation entry remains 0.2.2-rc.1 only. See the [0.3.0-rc.2 compatibility notes](docs/compatibility-0.3.0-rc.2.md).
+0.14.0 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; on 0.3.0-rc.2 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](docs/compatibility-0.3.0-rc.2.md).
 
 **Roles, model selection context, and route boundaries for official DeepSeek Harness subagents.** Give the main agent useful reviewer, tester, or research roles; manage allowed models in Settings; inspect the most recent model request from a child conversation.
 
 Uses official `subagent` / `subagent_fork` dispatch, Agent Presets, and conversation UI. Keep your existing main-agent preset.
 
-**Cross-model collaboration:** rc.2 uses native `subagent` / `subagent_fork`; `name` identifies the member and `agent_preset` selects the role. rc.1 retains `hub_spawn_teammate`. The real Qoder checks are historical 0.13.0 evidence. See [Team model routing](docs/team-model-routing.md).
+**Cross-model collaboration:** 0.2.2-rc.2 uses native `subagent` / `subagent_fork`; `name` identifies the member and `agent_preset` selects the role. 0.2.2-rc.1 and 0.3.0-rc.2 use `hub_spawn_teammate` for cross-model Team members (enable Team mode first on 0.3.0-rc.2). The real Qoder checks are historical 0.13.0 evidence. See [Team model routing](docs/team-model-routing.md).
 
 [Install](docs/install.md) · [Download a release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) · [Configuration example](examples/subagent-hub.yml) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
@@ -35,7 +35,7 @@ Uses official `subagent` / `subagent_fork` dispatch, Agent Presets, and conversa
 | **Per-session concurrency** | Limit child agents in each parent session, alongside DSH's global capacity |
 | **Native settings form** | Search, collapse, and reorder roles and models in separate Roles, Models and General tabs; filter models by provider |
 | **Configuration assistant** | Design roles and adjust settings in the Hub 配置助手 mode; preview changes and save to the same configuration as the settings page |
-| **Cross-model Team** | Native named delegation on rc.2; `hub_spawn_teammate` on rc.1 |
+| **Cross-model Team** | Native named delegation on 0.2.2-rc.2; `hub_spawn_teammate` on 0.2.2-rc.1 and 0.3.0-rc.2 |
 | **Request model visibility** | Read the latest provider/model from the child header; expand for full IDs and recorded reasoning effort |
 | **Route reasoning effort** | Give each route a default `reasoning_effort`; when the main agent omits it, the Hub refuses with an exact retry, and explicit values win |
 | **Agent overview** (optional) | A live header monitor: each child's task, current action, plan, report, model and effort, token use by route, and new-result and stall alerts; off by default |
@@ -163,7 +163,7 @@ Then simply tell the main agent:
 
 `maxConcurrent` caps how many children run at once, which is the concurrency gate on what this pattern can spend; the official global parallel capacity still applies.
 
-**Choose the tool for the runtime.** Use native `subagent` / `subagent_fork` on rc.2. On rc.1, use `hub_spawn_teammate` with an explicit Hub `route` and optional `role` for cross-model Team members.
+**Choose the tool for the runtime.** Use native `subagent` / `subagent_fork` on 0.2.2-rc.2. On 0.2.2-rc.1 and 0.3.0-rc.2, use `hub_spawn_teammate` with an explicit Hub `route` and optional `role` for cross-model Team members (enable Team mode first on 0.3.0-rc.2).
 
 What this saves is **expensive-model tokens**, not total cost, and it does not fit every task:
 
@@ -178,6 +178,7 @@ What this saves is **expensive-model tokens**, not total cost, and it does not f
 - **rc.2 effort.** Explicit `provider`/`model` without effort uses the model default, even on the parent route. Hub route defaults require an explicit effort; when inherited effort differs, retry with provider, model and `reasoning_effort` together. Explicit overrides are allowed.
 
 - **rc.1 Team context selects history.** Both Hub `fresh` and `fork` creations accept an explicit route; native `spawn_teammate` still inherits the Lead. Hub roles apply instructions and route limits, not a different base preset or tool composition. Native roster labels can retain the inherited creation model; inspect member request records for the actual model. See [Team model routing](docs/team-model-routing.md).
+- **0.3.0-rc.2 Team requires Team mode.** `hub_spawn_teammate` appears after the root enables Team mode; members are created through public `startActivation`, accept an explicit route for `fresh` or `fork`, and keep Hub model pinning and cold recovery. Plain native Team members get no Hub binding.
 - **Global routes also guard inheritance.** A nonempty `routes` list bounds all three creation tools; out-of-list or unconfirmed models are refused. An empty list retains native inheritance. Existing members and later request rewrites are outside this creation check.
 - **Tags guide decisions.** Tags such as `fast`, `reasoning`, or `free` are maintained by you. Use a role's `routes` for a hard route boundary. Tags do not verify pricing or implement automatic fallback.
 - **The guard runs before dispatch.** Model rewrites performed by other plugins during a later child request are outside this guard. Check those plugins when combining route policies.
@@ -199,7 +200,7 @@ bash test.sh           # real DSH integration in a temporary DSH_HOME
 npm run pack:check     # inspect the distributable archive
 ```
 
-Development verification passed **316 unit tests**, 26 Settings and 18 overview browser component checks. Earlier isolated-SDK verification included 43+7 rc.2 and 97 rc.1 assertions and both SDK slot checks; the 0.3.0-rc.2 default e2e (31 assertions) and native slot check pass, with model streams intercepted. The final release archive SDK gate is checked separately. The 19 real Qoder checks are historical 0.13.0 evidence. Browser checks used actual component fixtures; they do not establish acceptance of the user GUI or mobile layout. See [rc.2 compatibility and verification](docs/compatibility-rc2.md).
+Development verification passed **316 unit tests**, 26 Settings and 18 overview browser component checks. Earlier isolated-SDK verification included 43+7 rc.2 and 97 rc.1 assertions and both SDK slot checks; the 0.3.0-rc.2 default e2e (31 assertions), Team routing (44 initial + 17 recovery assertions) and native slot check pass, with model streams intercepted. The final release archive SDK gate is checked separately. The 19 real Qoder checks are historical 0.13.0 evidence. Browser checks used actual component fixtures; they do not establish acceptance of the user GUI or mobile layout. See [rc.2 compatibility and verification](docs/compatibility-rc2.md).
 
 Issues and PRs are welcome. Read [CONTRIBUTING](CONTRIBUTING.md), the [design notes](docs/design.md), and the [release guide](docs/releasing.md). The previous v0.3.0 architecture remains available at its tag.
 

@@ -4,7 +4,11 @@
 
 ### 兼容性
 
-- 支持 DSH 0.3.0-rc.2：版本声明放宽到 `<0.4`；配置解析改用 `parseEntryYaml` 并声明 `@deepseek-ai/cordis-plugin-include`；配置助手不再挂载已移除的旧工具执行器；e2e 适配工具注册表与新的 `subagent` 返回值。跨模型 Team 入口 `hub_spawn_teammate` 仍只用于 0.2.2-rc.1。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
+- 支持 DSH 0.3.0-rc.2：版本声明放宽到 `<0.4`；配置解析改用 `parseEntryYaml` 并声明 `@deepseek-ai/cordis-plugin-include`；配置助手不再挂载已移除的旧工具执行器；e2e 适配工具注册表与新的 `subagent` 返回值。跨模型 Team 入口 `hub_spawn_teammate` 在 0.2.2-rc.1 与 0.3.0-rc.2 上可用；0.3.0-rc.2 的旧 `HUB_TEAM_E2E` 场景不再适用。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
+
+### 新功能
+
+- 在 DSH 0.3.0-rc.2 上支持 Hub Team 路由：`hub_spawn_teammate` 通过公开 `startActivation` 的 `spawn` / `fork` 与 `agentOptions` 创建成员，仅在根会话开启 Team 模式后可见；保留模型钉住、角色指令、路由与上下文预检、冷恢复。普通原生 Team 成员不产生 Hub 绑定。
 
 ### 工具
 

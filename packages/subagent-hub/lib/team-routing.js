@@ -10,6 +10,8 @@ import {
 } from './team-routing-state.js'
 
 const fail = message => { throw new Error(`subagent-hub: ${message}`) }
+// 0.3.0-rc.2 moved the plugin-record writer from dsh-session to dsh-session-store, which 0.2.2 does not ship.
+let appendPluginRecord = sessionRecords.appendPluginRecord
 const read = value => typeof value?.get === 'function' ? value.get() : value
 const output = { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }
 
@@ -25,7 +27,7 @@ function cancellableRead(operation, signal) {
 }
 
 class TeamRouting {
-  constructor(hub, ctx, projection) {
+  constructor(hub, ctx, projection, mode = 'legacy') {
     this.hub = hub
     this.ctx = ctx
     this.projection = projection
@@ -35,16 +37,25 @@ class TeamRouting {
     this.controller = new AbortController()
     this.supported = true
     this.ready = false
+    this.modern = mode === 'native'
   }
 
   state(agent) { return this.projection.stateOf(agent.session) }
   membership(agent) {
-    try { return this.ctx.agentTeams.membership(agent) } catch { return undefined }
+    try { return this.ctx.agentTeams.membership?.(agent) } catch { return undefined }
+  }
+  /** DSH 0.3 Team mode is root-owned; the legacy 0.2.2 Team marks the Lead in its membership. */
+  teamMode(agent) {
+    if (!this.ready || this.controller.signal.aborted) return false
+    if (this.modern) {
+      try {
+        return this.ctx.agentTeams.isEnabled(agent) === true && this.ctx.subagents.rootOf(agent) === agent
+      } catch { return false }
+    }
+    return !!this.ctx.tools.get('spawn_teammate', agent) && this.membership(agent)?.role === 'lead'
   }
   canCreate(agent) {
-    return this.ready && !this.controller.signal.aborted && typeof agent?.model?.select === 'function'
-      && !!this.ctx.tools.get('spawn_teammate', agent) && this.membership(agent)?.role === 'lead'
-      && this.hub.catalog.routes.size > 0
+    return this.teamMode(agent) && typeof agent?.model?.select === 'function' && this.hub.catalog.routes.size > 0
   }
   capabilities(agent) {
     return { supported: this.ready && (!agent || typeof agent.model?.select === 'function'), tool: HUB_TEAM_TOOL, contexts: Object.keys(TEAM_BACKENDS),
@@ -55,7 +66,7 @@ class TeamRouting {
     if (await this.ctx.sessions.flush(agent.session) !== true) fail('Durable session storage is required for Hub Team assignments.')
   }
   async recordRoot(root, binding) {
-    sessionRecords.appendPluginRecord(root.session, TEAM_BINDING_RECORD, teamBindingSchema.parse(binding))
+    appendPluginRecord(root.session, TEAM_BINDING_RECORD, teamBindingSchema.parse(binding))
     await this.flush(root)
   }
 
@@ -76,14 +87,24 @@ class TeamRouting {
   async plan(args, agent, signal) {
     if (!this.canCreate(agent)) fail('Cross-model Team creation requires a Team Lead, public model selection and configured Hub routes in this runtime.')
     if (this.ctx.agents.get(agent.id) !== agent) fail('The Team Lead is no longer active.')
-    if (typeof args.name !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(args.name) || args.name.length > 64 || args.name === 'lead') fail('Use a unique lower-kebab-case teammate name, at most 64 characters, other than lead.')
+    const nameLimit = this.modern ? 32 : 64
+    if (typeof args.name !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(args.name) || args.name.length > nameLimit || args.name === 'lead') fail(`Use a unique lower-kebab-case teammate name, at most ${nameLimit} characters, other than lead.`)
     if (typeof args.description !== 'string' || !args.description.trim() || args.description.trim().length > 200) fail('A teammate description of 1–200 characters is required.')
     if (typeof args.prompt !== 'string' || !args.prompt.trim()) fail('A complete initial task is required.')
-    if (this.ctx.agentTeams.listMembers(agent).some(member => member.name === args.name)) fail(`Team member name "${args.name}" has already been used, including failed members.`)
+    if (this.modern) {
+      // The native catalog also remembers historical names. startActivation stays the final authority.
+      if (typeof this.ctx.subagents.listDescendants === 'function') {
+        const members = await cancellableRead(this.ctx.subagents.listDescendants(agent.id, signal), signal)
+        if (members.some(member => member.kind === 'child' && member.parentId === String(agent.id) && member.name === args.name)) fail(`Team member name "${args.name}" has already been used; choose another name.`)
+      }
+    } else if (this.ctx.agentTeams.listMembers(agent).some(member => member.name === args.name)) fail(`Team member name "${args.name}" has already been used, including failed members.`)
     const context = args.context ?? 'fresh'
     if (!Object.hasOwn(TEAM_BACKENDS, context)) fail('Team context must be fresh or fork.')
     const base = this.ctx.subagents.getProvider(context === 'fork' ? 'fork' : 'spawn')
-    if (typeof base?.prepareContinuable !== 'function' || base.inheritsParentContext !== (context === 'fork')) fail(`The native ${context} local backend is unavailable.`)
+    const backendReady = this.modern
+      ? base?.continuable === true && base.capabilities?.agentOptions === true
+      : typeof base?.prepareContinuable === 'function'
+    if (!backendReady || base.inheritsParentContext !== (context === 'fork')) fail(`The native ${context} local backend is unavailable.`)
     const route = this.hub.catalog.routes.get(args.route)
     if (!route) fail(`Unknown Hub route "${args.route}"; choose a route ID from the Hub catalog.`)
     const policy = this.hub.sessionPolicy(agent.session)
@@ -144,6 +165,38 @@ class TeamRouting {
   /** Locate only an exact reserved child; no policy is inferred from a member's display name. */
   assignment(agent) {
     const own = this.state(agent).assignment
+    if (this.modern) {
+      let root
+      try { root = this.ctx.subagents.rootOf(agent) } catch {
+        // agent/created fires before the native manager publishes its residency entry,
+        // so rootOf is unavailable during creation and cold resume. Team members are
+        // direct children of the root; the session header identifies that parent.
+        const parentId = agent.session.header.parentSession
+        const parent = parentId === undefined ? undefined : this.ctx.agents.get(String(parentId))
+        if (agent.session.header.origin === 'subagent' && parent && parent.session.header.origin !== 'subagent') root = parent
+        else {
+          if (own) fail('A persisted Hub Team assignment has no matching live Team Lead.')
+          return undefined
+        }
+      }
+      if (root === agent) {
+        if (own) fail('A persisted Hub Team assignment has no matching Lead.')
+        return undefined
+      }
+      let binding = this.state(root).bindings.find(row => row.childId === String(agent.id))
+      if (!binding && !own) {
+        // The parent catalog is appended after Agent setup; the creation call identifies its new child.
+        const pending = this.calls.getStore()
+        if (pending?.rootId === String(root.id)) {
+          const planned = this.state(root).bindings.find(row => row.token === pending.token)
+          if (planned?.phase === 'planned' && planned.name === pending.name) binding = planned
+        }
+      }
+      if (!own && !binding) return undefined
+      if (!binding || !['planned', 'prepared', 'bound'].includes(binding.phase) || binding.rootId !== String(root.id)
+        || own && !sameTeamAssignment(own, binding)) fail('The child and Lead disagree on the persisted Hub Team assignment.')
+      return { binding: own ?? binding, root }
+    }
     const membership = this.membership(agent)
     if (own && (!membership || membership.role !== 'teammate')) fail('A persisted Hub Team assignment has no matching native Team membership.')
     if (membership?.role !== 'teammate') return undefined
@@ -164,13 +217,13 @@ class TeamRouting {
     signal?.throwIfAborted()
     if (typeof agent.model?.select !== 'function') fail('This runtime cannot restore the selected Team member model.')
     this.assertPolicy(binding)
-    const bound = { ...binding, phase: 'bound' }
-    if (!this.state(agent).assignment) sessionRecords.appendPluginRecord(agent.session, TEAM_ASSIGNMENT_RECORD, bound)
+    const bound = this.modern ? { ...binding, childId: String(agent.id), phase: 'bound' } : { ...binding, phase: 'bound' }
+    if (!this.state(agent).assignment) appendPluginRecord(agent.session, TEAM_ASSIGNMENT_RECORD, bound)
     agent.model.select(binding.selection)
     await this.flush(agent)
     signal?.throwIfAborted()
     const current = this.state(root).bindings.find(row => row.token === binding.token)
-    if (current?.phase !== 'bound') await this.recordRoot(root, bound)
+    if (current?.phase !== 'bound' || this.modern && current.childId !== String(agent.id)) await this.recordRoot(root, bound)
   }
 
   async spawn(args, exec) {
@@ -186,20 +239,29 @@ class TeamRouting {
       try {
         await this.recordRoot(agent, binding)
         signal.throwIfAborted()
-        const result = await this.calls.run(binding, () => this.ctx.agentTeams.spawnTeammate(agent, {
-          name: binding.name, description: args.description.trim(), prompt: [{ type: 'text', text: args.prompt }],
-          context: binding.context, provider: TEAM_BACKENDS[binding.context], signal,
-        }))
+        const result = this.modern
+          ? await this.calls.run(binding, () => this.ctx.subagents.startActivation({
+            provider: binding.context === 'fork' ? 'fork' : 'spawn', name: binding.name,
+            label: args.description.trim(), prompt: [{ type: 'text', text: args.prompt }], parent: agent, signal,
+            delivery: 'parent', agentOptions: { provider: binding.selection.provider, model: binding.selection.model,
+              ...(binding.selection.reasoningEffort === undefined ? {} : { reasoningEffort: binding.selection.reasoningEffort }) },
+          }))
+          : await this.calls.run(binding, () => this.ctx.agentTeams.spawnTeammate(agent, {
+            name: binding.name, description: args.description.trim(), prompt: [{ type: 'text', text: args.prompt }],
+            context: binding.context, provider: TEAM_BACKENDS[binding.context], signal,
+          }))
+        const childId = String(this.modern ? result.childId : result.member.id)
+        const target = this.modern ? result.name : result.member.name
         const final = this.state(agent).bindings.find(row => row.token === binding.token)
-        if (final?.phase !== 'bound' || final.childId !== String(result.member.id)) fail('Native Team creation did not confirm the selected member model.')
+        if (final?.phase !== 'bound' || final.childId !== childId) fail('Native Team creation did not confirm the selected member model.')
         // Return the native name as target, as all native Team message/task tools expect.
-        return { target: result.member.name, childId: String(result.member.id), route: binding.routeId, selection: binding.selection,
+        return { target, childId, route: binding.routeId, selection: binding.selection,
           ...(binding.role ? { role: binding.role.id } : {}), context: binding.context,
           composition: 'native-inherited', status: 'initial-message-accepted' }
       } catch (error) {
         try {
           const current = this.state(agent).bindings.find(row => row.token === binding.token) ?? binding
-          const reserved = this.ctx.agentTeams.listMembers(agent).some(member => member.name === binding.name)
+          const reserved = this.modern ? current.childId !== undefined : this.ctx.agentTeams.listMembers(agent).some(member => member.name === binding.name)
           await this.recordRoot(agent, { ...current, phase: reserved ? 'failed' : 'cancelled' })
         } catch (recordError) {
           this.ctx.logger?.warn?.(`subagent-hub: could not checkpoint failed Team assignment: ${String(recordError?.message ?? recordError)}`)
@@ -232,19 +294,27 @@ class TeamRouting {
 /** All dependencies are optional for Hub itself; older/non-Team profiles retain existing behavior. */
 export function installTeamRouting(hub) {
   return hub.ctx.inject(['agentTeams', 'agents', 'subagents', 'sessions', 'sessionProjections', 'tools', 'llm'], async ctx => {
+    if (typeof appendPluginRecord !== 'function') {
+      try { appendPluginRecord = (await import('@deepseek-ai/dsh-session-store')).appendPluginRecord } catch {}
+    }
     // 0.3+ dropped `tools.resolve()`; `tools.getAll(agent)` is the scope-based replacement.
     const hasToolScopes = typeof ctx.tools.resolve === 'function' || typeof ctx.tools.getAll === 'function'
-    if (typeof sessionRecords.appendPluginRecord !== 'function' || !hasToolScopes
-      || typeof ctx.sessions.flush !== 'function' || typeof ctx.agentTeams.spawnTeammate !== 'function'
-      || typeof ctx.agentTeams.membership !== 'function' || typeof ctx.agentTeams.listMembers !== 'function'
-      || typeof ctx.subagents.getProvider !== 'function' || typeof ctx.subagents.registerProvider !== 'function') return
+    if (typeof appendPluginRecord !== 'function' || !hasToolScopes || typeof ctx.sessions.flush !== 'function'
+      || typeof ctx.subagents.getProvider !== 'function') return
+    // DSH 0.2.2 has native Team membership + spawnTeammate and accepts a continuable provider seam.
+    // DSH 0.3 has a root-owned Team mode and standard spawn/fork providers with agentOptions.
+    const legacy = typeof ctx.agentTeams.spawnTeammate === 'function' && typeof ctx.agentTeams.membership === 'function'
+      && typeof ctx.agentTeams.listMembers === 'function' && typeof ctx.subagents.registerProvider === 'function'
+    const modern = typeof ctx.agentTeams.isEnabled === 'function' && typeof ctx.subagents.startActivation === 'function'
+      && typeof ctx.subagents.rootOf === 'function'
+    if (!legacy && !modern) return
     const projection = await ctx.sessionProjections.register(teamRoutingProjection)
-    const runtime = new TeamRouting(hub, ctx, projection)
+    const runtime = new TeamRouting(hub, ctx, projection, legacy ? 'legacy' : 'native')
     hub.teamRouting = runtime
     const disposers = []
     const remember = dispose => { disposers.push(dispose); return dispose }
     try {
-      for (const context of Object.keys(TEAM_BACKENDS)) remember(ctx.subagents.registerProvider({
+      if (legacy) for (const context of Object.keys(TEAM_BACKENDS)) remember(ctx.subagents.registerProvider({
         name: TEAM_BACKENDS[context], capabilities: { agentOptions: true, agentPreset: false, outputSchema: false, depthLimit: true },
         inheritsParentContext: context === 'fork', prepareContinuable: request => runtime.prepare(context, request),
       }))
@@ -261,9 +331,9 @@ export function installTeamRouting(hub) {
         }
       }
       runtime.ready = true
-      remember(ctx.tools.register(defineTool({
+      const tool = defineTool({
         name: HUB_TEAM_TOOL,
-        description: 'Create a native durable Team member with an explicit Hub model route, independently of the Lead model. Only the Team Lead may call it. Native Team owns messaging, tasks and lifecycle. An optional Hub role supplies instructions and allowed routes, not a separate tool/base-preset composition. Returns the native teammate target for send_message and task ownership. Acceptance does not mean work completed.',
+        description: 'Create a native durable Team member with an explicit Hub model route, independently of the Lead model. Only the Team Lead may call it, after enabling Team mode. Native Team owns messaging, tasks and lifecycle. An optional Hub role supplies instructions and allowed routes, not a separate tool/base-preset composition. Returns the native teammate target for send_message and task ownership. Acceptance does not mean work completed.',
         parameters: {
           name: { type: 'string', required: true, description: 'Unique lower-kebab-case teammate identity; not a role ID.' },
           description: { type: 'string', required: true, description: 'Responsibility, at most 200 characters.' },
@@ -274,7 +344,24 @@ export function installTeamRouting(hub) {
           reasoning_effort: { type: 'string', description: 'Optional advertised effort ID; omitted uses the configured route default or adapter default.' },
         }, output, execute: (args, exec) => runtime.spawn(args, exec),
         presentCall: args => ({ card: 'generic', kind: 'other', title: `创建 Team 成员 · ${args.name}` }),
-      }), { when: ({ agent }) => runtime.canCreate(agent) }))
+      })
+      if (runtime.modern) {
+        // 0.3 removed register(tool, { when }); visibility is per-Agent through an included registry.
+        // The pipeline entry point is absent on 0.2.2, so load it only on this path.
+        const { AgentToolRegistry } = await import('@deepseek-ai/dsh-tools/pipeline')
+        const registry = new AgentToolRegistry()
+        remember(ctx.tools.include(registry))
+        remember(registry.register(tool))
+        const sync = agent => registry.set(agent, runtime.canCreate(agent) ? [HUB_TEAM_TOOL] : [])
+        const syncAll = () => { for (const agent of ctx.agents.list()) sync(agent) }
+        remember(ctx.on('agent/created', ({ agent }) => sync(agent)))
+        remember(ctx.on('subagent/start', ({ id }) => { const child = ctx.agents.get(id); if (child) sync(child) }))
+        remember(ctx.on('session/event', (_session, event) => { if (event.type === 'team/mode') syncAll() }, { global: true }))
+        remember(ctx.on('agent/disposed', syncAll))
+        syncAll()
+      } else {
+        remember(ctx.tools.register(tool, { when: ({ agent }) => runtime.canCreate(agent) }))
+      }
     } catch (error) {
       runtime.ready = false
       runtime.controller.abort()

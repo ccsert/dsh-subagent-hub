@@ -15,13 +15,13 @@
 
 0.14.0 支持 rc.2 原生具名委派，并改进设置页和子智能体总览。详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
 
-0.14.0 同时兼容 DSH 0.3.0-rc.2：适配工具注册表、Include 的 YAML 解析与原生具名委派；旧 Team 创建入口仍仅用于 0.2.2-rc.1。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
+0.14.0 同时兼容 DSH 0.3.0-rc.2：适配工具注册表、Include 的 YAML 解析与原生具名委派；跨模型 Team 入口 `hub_spawn_teammate` 在 0.3.0-rc.2 上通过公开子代理接口和 Team 模式提供。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
 
 给 DeepSeek Harness 的官方子 agent 补上**角色、模型选择信息和路由边界**。主 agent 可以找到适合的审查、测试或调研角色；你可以在设置里维护允许的模型，并在子会话中查看最近请求用了哪个模型。
 
 沿用官方 `subagent` / `subagent_fork`、Agent Presets 和会话界面，安装后继续使用原来的主会话预设。
 
-**跨模型协作：** rc.2 使用原生 `subagent` / `subagent_fork`；`name` 是成员身份，`agent_preset` 是角色。rc.1 保留 `hub_spawn_teammate`。0.13.0 的真实 Qoder 验证属于历史记录，详见 [Team 模型路由](docs/team-model-routing.md)。
+**跨模型协作：** 0.2.2-rc.2 使用原生 `subagent` / `subagent_fork`；`name` 是成员身份，`agent_preset` 是角色。0.2.2-rc.1 与 0.3.0-rc.2 的跨模型 Team 使用 `hub_spawn_teammate`（0.3.0-rc.2 需先开启 Team 模式）。0.13.0 的真实 Qoder 验证属于历史记录，详见 [Team 模型路由](docs/team-model-routing.md)。
 
 [安装](docs/install.md) · [下载 Release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) · [配置示例](examples/subagent-hub.yml) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
 
@@ -35,7 +35,7 @@
 | **会话并发上限** | 限制一个父会话同时运行的子 agent 数量，与官方全局容量同时生效 |
 | **原生配置表单** | 在 **设置 → 子代理中枢** 按角色、模型、常规分区配置；角色和模型支持搜索、折叠与排序，模型还可按供应商筛选 |
 | **配置助手模式** | 使用「Hub 配置助手」设计角色和调整设置，先预览再保存，界面与助手编辑同一份配置 |
-| **跨模型 Team** | rc.2 使用原生具名委派；rc.1 使用 `hub_spawn_teammate` |
+| **跨模型 Team** | 0.2.2-rc.2 使用原生具名委派；0.2.2-rc.1 与 0.3.0-rc.2 使用 `hub_spawn_teammate` |
 | **请求模型可见** | 子会话标题栏显示最近请求的供应商与模型，展开读取完整 id 与推理强度 |
 | **路线推理强度** | 每条路线可设默认 `reasoning_effort`；主 agent 漏传时 Hub 拒绝并给出精确重试写法，显式值优先 |
 | **子智能体总览**（可选） | 标题栏实时监控：每个子 agent 的任务、当前动作、计划、汇报、模型与推理强度，按路线的 Token 用量，新结果与可能卡住提醒；默认关闭 |
@@ -176,7 +176,7 @@
 
 `maxConcurrent` 限制同时运行的子 agent 数量，也就是这条用法自带的并发花费闸门；它和官方全局并行容量同时生效。
 
-**按运行时选择工具。** rc.2 使用原生 `subagent` / `subagent_fork`；rc.1 的跨模型 Team 使用 `hub_spawn_teammate`，显式传 Hub 的 `route` 和可选 `role`。详见 [Team 模型路由](docs/team-model-routing.md)。
+**按运行时选择工具。** 0.2.2-rc.2 使用原生 `subagent` / `subagent_fork`；0.2.2-rc.1 与 0.3.0-rc.2 的跨模型 Team 使用 `hub_spawn_teammate`，显式传 Hub 的 `route` 和可选 `role`（0.3.0-rc.2 需先开启 Team 模式）。详见 [Team 模型路由](docs/team-model-routing.md)。
 
 省下的是**贵模型的 token**，不是全部成本，也有不适用的时候：
 
@@ -191,6 +191,7 @@
 - **rc.2 effort。** 显式传 `provider`/`model` 而省略 effort 使用模型默认，即使与父路线相同也不继承父 effort。Hub 路线默认需要显式补齐；继承 effort 不匹配时按提示同时传 provider、model 和 `reasoning_effort`。显式值可以覆盖。
 
 - **rc.1 Team 的 context 选择历史。** `hub_spawn_teammate` 的 `fresh` / `fork` 均可指定路由；原生 `spawn_teammate` 保持继承 Lead。Hub 角色只应用指令和模型范围，不切换基础预设或工具组合。原生 Team 名单可能仍显示创建时继承模型，实际模型以成员请求记录为准。
+- **0.3.0-rc.2 Team 需先开启 Team 模式。** 根会话开启 Team 模式后 `hub_spawn_teammate` 才出现；成员由公开 `startActivation` 创建，`fresh` / `fork` 均可指定路由，模型钉住与冷恢复仍生效。普通原生 Team 成员不产生 Hub 绑定。
 - **全局路由范围也检查继承。** 非空 `routes` 对三个创建入口生效，越界或无法确认时拒绝；空列表保留原生继承。已有成员和请求期改写不在创建检查范围内。
 - **标签辅助决策。** `fast`、`reasoning`、`免费` 等是你维护的标签。需要硬性限制时，把角色的 `routes` 限定到你认可的路由；标签本身不提供价格保证或自动回退。
 - **守卫在派发前检查路由。** 其他插件在后续请求阶段改写模型时，不在此守卫覆盖范围中；同时使用时请核对它们的路由行为。
@@ -213,7 +214,7 @@ bash test.sh           # 真实 DSH 运行时集成验证，使用临时 DSH_HOM
 npm run pack:check     # 检查将交付的 npm 格式归档
 ```
 
-开发验证通过 **316 项单测**，以及设置页 26 项、总览 18 项浏览器组件检查。此前隔离 SDK 验证包含 rc.2 的 43+7 项、rc.1 的 97 项断言及两套 SDK 插槽回归；0.3.0-rc.2 的默认 e2e 31 项与原生插槽回归通过；模型流由 fixture 拦截。最终发布归档的 SDK 门禁另行核对。0.13.0 的真实 Qoder 19 项属于历史验证。浏览器检查使用实际组件 fixture，不代表用户 GUI 或移动端验收；详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
+开发验证通过 **316 项单测**，以及设置页 26 项、总览 18 项浏览器组件检查。此前隔离 SDK 验证包含 rc.2 的 43+7 项、rc.1 的 97 项断言及两套 SDK 插槽回归；0.3.0-rc.2 的默认 e2e 31 项、Team 路由 initial 44 + recovery 17 项与原生插槽回归通过；模型流由 fixture 拦截。最终发布归档的 SDK 门禁另行核对。0.13.0 的真实 Qoder 19 项属于历史验证。浏览器检查使用实际组件 fixture，不代表用户 GUI 或移动端验收；详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
 
 欢迎通过 [Issues](https://github.com/ccsert/dsh-subagent-hub/issues) 报告问题或提交 PR。架构、验证环境和发版步骤见 [CONTRIBUTING](CONTRIBUTING.md)、[设计说明](docs/design.md)和[发布指南](docs/releasing.md)。v0.3.0 的旧架构保留在对应 tag 中。
 

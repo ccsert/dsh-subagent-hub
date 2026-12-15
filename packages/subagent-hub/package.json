@@ -47,11 +47,12 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.3"
+    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.4"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
-    "zod": "^4.0.0"
+    "zod": "^4.0.0",
+    "@deepseek-ai/cordis-plugin-include": "^1.2.0"
   },
   "homepage": "https://github.com/ccsert/dsh-subagent-hub#readme",
   "bugs": {
@@ -64,5 +65,8 @@
     "subagents",
     "agent-presets",
     "model-routing"
-  ]
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.1 <0.4"
+  }
 }

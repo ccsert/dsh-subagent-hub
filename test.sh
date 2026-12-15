@@ -10,6 +10,9 @@ node --test test/*.test.js
 SDK_VERSION="$(node -p 'require(process.argv[1]).version' "$DSH_SDK_DIR/package.json")"
 if [ "$SDK_VERSION" = '0.2.2-rc.2' ]; then
   HUB_ROUTED_TEAM_E2E=true bash test/e2e/run.sh
+elif [ "$SDK_VERSION" = '0.3.0-rc.2' ]; then
+  # 0.3.0 removed the native spawn_teammate Team API those legacy scenarios cover.
+  bash test/e2e/run.sh
 else
   bash test/e2e/run.sh
   HUB_TEAM_E2E=true bash test/e2e/run.sh

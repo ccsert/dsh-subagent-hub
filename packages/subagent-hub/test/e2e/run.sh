@@ -16,7 +16,11 @@ CLI_VERSION="$(node "$CLI" --version)"
 printf 'DSH SDK: %s (%s); CLI: %s (%s)\n' "$SDK_VERSION" "$DSH_PKG" "$CLI_VERSION" "$CLI"
 [ "$CLI_VERSION" = "$SDK_VERSION" ] || { echo 'SDK and CLI versions differ' >&2; exit 1; }
 [ -z "${DSH_EXPECT_VERSION:-}" ] || [ "$SDK_VERSION" = "$DSH_EXPECT_VERSION" ] || { echo "Expected DSH $DSH_EXPECT_VERSION, got $SDK_VERSION" >&2; exit 1; }
-case "$SDK_VERSION" in 0.2.2-rc.1|0.2.2-rc.2) ;; *) echo "No e2e suite for DSH $SDK_VERSION" >&2; exit 1 ;; esac
+case "$SDK_VERSION" in 0.2.2-rc.1|0.2.2-rc.2|0.3.0-rc.2) ;; *) echo "No e2e suite for DSH $SDK_VERSION" >&2; exit 1 ;; esac
+if [ "$SDK_VERSION" = '0.3.0-rc.2' ] && { [ "${HUB_TEAM_E2E:-}" = 'true' ] || [ "${HUB_ROUTED_TEAM_E2E:-}" = 'true' ]; }; then
+  echo 'HUB_TEAM_E2E/HUB_ROUTED_TEAM_E2E cover the 0.2.2 native spawn_teammate Team API, which DSH 0.3.0-rc.2 removed; use the default suite for 0.3.0-rc.2.' >&2
+  exit 1
+fi
 DEPS="$DSH_PKG/node_modules"
 if [ ! -d "$DEPS/@deepseek-ai" ]; then DEPS="$(cd "$DSH_PKG/../.." && pwd)"; fi
 [ -d "$DEPS/@deepseek-ai" ] || { echo "Cannot find SDK dependencies under $DEPS" >&2; exit 1; }

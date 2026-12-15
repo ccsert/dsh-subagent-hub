@@ -14,7 +14,7 @@
 import { dispatchProjection } from './dispatch-history.js'
 import { activityProjection } from './activity.js'
 import { load } from 'js-yaml'
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
+import * as include from '@deepseek-ai/cordis-plugin-include'
 import { Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { AGENT_PRESET_PREFIX, buildCatalog } from './catalog.js'
@@ -50,6 +50,14 @@ const withTimeout = (promise, ms, label) => new Promise((resolve, reject) => {
 
 /** Everything that shapes a named agent's preset; presets are only re-registered when this moves. */
 const agentSignature = agents => JSON.stringify(agents.map(agent => [agent.id, agent.name, agent.description, agent.basePreset, agent.instructions]))
+
+// DSH 0.3.0-rc.2 ships cordis-plugin-include 1.2, which replaced entryListSchema with
+// parseEntryYaml. Older runtimes ship 1.1 and still expose entryListSchema.
+function parseEntryDocument(content) {
+  return typeof include.parseEntryYaml === 'function'
+    ? include.parseEntryYaml(content)
+    : load(content, { schema: include.entryListSchema })
+}
 
 export default class SubagentHub extends Service {
   static inject = ['agentPresets', 'systemPrompt']
@@ -138,7 +146,9 @@ export default class SubagentHub extends Service {
 
   async *[Service.init]() {
     // A separate optional mode, never the default Lead preset or a child-role allowlist entry.
-    this.disposers.push(await this.ctx.agentPresets.register(configurationPreset()))
+    // DSH 0.3+ has no per-preset executor plugin; tools come from the root registries.
+    const legacyToolExecutor = typeof this.ctx.get('tools')?.schemas === 'function'
+    this.disposers.push(await this.ctx.agentPresets.register(configurationPreset({ legacyToolExecutor })))
     this.disposers.push(installTeamRouting(this))
     for (const problem of this.catalog.problems) this.ctx.logger?.warn?.(`${PACKAGE}: ${problem}`)
     this.disposers.push(this.ctx.systemPrompt.section({
@@ -230,7 +240,7 @@ export default class SubagentHub extends Service {
       rows = (async () => {
         if (await this.waitForPreset(base) === undefined) throw new Error(`base preset "${base}" is not registered`)
         const document = await this.ctx.agentPresets.readDocument(base)
-        return load(document.content, { schema: entryListSchema })
+        return parseEntryDocument(document.content)
       })()
       rows.catch(() => this.baseRows.delete(base))
       this.baseRows.set(base, rows)

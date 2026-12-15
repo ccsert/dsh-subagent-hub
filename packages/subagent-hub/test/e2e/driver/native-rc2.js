@@ -3,9 +3,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { load } from 'js-yaml'
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
 import { executeTool } from './execute.js'
+import { parseEntryDocument, resolveToolSet, toolSchemas } from './compat.js'
 
 const lead = 'hub-test-lead', worker = 'hub-test-worker'
 class FixtureAdapter extends LlmAdapter {
@@ -26,7 +25,7 @@ export async function runNativeRc2(ctx, config, report, { waitFor, requestRecord
   }
   const call = async (agent, name, args) => {
     const signal = new AbortController().signal
-    const toolSet = await ctx.tools.resolve({ agent, modelSelection: agent.model.current(), signal })
+    const toolSet = await resolveToolSet(ctx, agent, signal)
     try { return await executeTool(ctx, { callId: `call-${randomUUID()}`, name, arguments: args, agent, signal, toolSet }) }
     finally { toolSet.dispose() }
   }
@@ -112,7 +111,7 @@ export async function runNativeRc2(ctx, config, report, { waitFor, requestRecord
     const unauthorized = await call(defaultAgent, 'subagent', { name: 'unauthorized-role', description: 'Unapproved role selection', prompt: 'Do not run', agent_preset: 'hub-agent-checker' })
     check('default-base-does-not-grant-role-selection', unauthorized.isError && /agent_preset selection is disabled/.test(unauthorized.error?.message ?? ''), unauthorized.error?.message)
     // Explicitly grant a single role and model selection in an isolated native base preset.
-    const standardRows = load((await ctx.agentPresets.readDocument('standard')).content, { schema: entryListSchema })
+    const standardRows = parseEntryDocument((await ctx.agentPresets.readDocument('standard')).content)
     let patched = 0
     const allowFixture = rows => rows.map(row => {
       if (Array.isArray(row.config)) return { ...row, config: allowFixture(row.config) }
@@ -134,8 +133,8 @@ export async function runNativeRc2(ctx, config, report, { waitFor, requestRecord
     const first = await waitChild(root, 'builder')
     const firstAgent = ctx.agents.get(first?.id)
     check('nested-builder-resident', !!firstAgent, first)
-    const parentSchema = ctx.tools.schemas(firstAgent).find(tool => tool.name === 'subagent')
-    check('role-preset-preserves-delegation', !!parentSchema, ctx.tools.schemas(firstAgent).map(tool => tool.name))
+    const parentSchema = toolSchemas(ctx, firstAgent).find(tool => tool.name === 'subagent')
+    check('role-preset-preserves-delegation', !!parentSchema, toolSchemas(ctx, firstAgent).map(tool => tool.name))
     const childArgs = { description: 'Nested fixture checker', prompt: 'HUB-E2E-HOLD keep checker active', agent_preset: 'hub-agent-checker' }
     const deniedRole = await call(firstAgent, 'subagent', { ...childArgs, name: 'wrong-route', provider: lead, model: 'lead', reasoning_effort: 'high' })
     check('nested-role-route-denied', deniedRole.isError && /named agent "checker"/.test(deniedRole.error?.message ?? '') && !(await lookup(root, 'builder/wrong-route')), deniedRole.error?.message)

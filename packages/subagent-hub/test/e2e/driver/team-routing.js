@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { executeTool } from './execute.js'
+import { resolveToolSet, toolSchemas } from './compat.js'
 
 const PROVIDERS = ['hub-test-lead', 'hub-test-minimax', 'hub-test-deepseek']
 const routes = [
@@ -40,7 +41,7 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
   const ready = await waitFor(() => ctx.subagentHub.teamRouting?.ready ? true : undefined, 5000)
   check('public-plugin-extension-ready', ready, ctx.subagentHub.teamRouting?.capabilities())
   const call = async (agent, name, args, signal = new AbortController().signal) => {
-    const toolSet = await ctx.tools.resolve({ agent, modelSelection: agent.model.current(), signal })
+    const toolSet = await resolveToolSet(ctx, agent, signal)
     try { return await executeTool(ctx, { callId: `call-${randomUUID()}`, name, arguments: args, agent, signal, toolSet }) }
     finally { toolSet.dispose() }
   }
@@ -96,8 +97,8 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
     await ctx.sessions.flush(root.session)
     const before = requestOf(root.id)
     check('lead-initial-model', before.length > 0 && before.every(row => row.provider === PROVIDERS[0] && row.model === 'gpt-lead'), { requests: before, status: root.status, seq: root.session.seq, model: root.model.current(), projection: ctx.sessionProjections.snapshot(root.session, ['modelSelection', 'inbox', 'turnBoundary']).values, streams: streamRecords })
-    const toolSet = await ctx.tools.resolve({ agent: root, modelSelection: root.model.current(), signal: new AbortController().signal })
-    try { check('lead-sees-routed-team-tool', ctx.tools.schemas(root, toolSet).some(tool => tool.name === 'hub_spawn_teammate')) }
+    const toolSet = await resolveToolSet(ctx, root, new AbortController().signal)
+    try { check('lead-sees-routed-team-tool', toolSchemas(ctx, root, toolSet).some(tool => tool.name === 'hub_spawn_teammate')) }
     finally { toolSet.dispose() }
     const section = (await ctx.systemPrompt.assemble({ scope: root })).sections.find(section => section.name === 'dsh-subagent-hub')?.text
     check('lead-catalog-has-explicit-route-and-role', section?.includes('hub_spawn_teammate') && section.includes('Hub route ID "minimax"') && section.includes('Hub Team role ID: "builder"'), section)

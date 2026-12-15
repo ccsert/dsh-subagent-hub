@@ -1,0 +1,28 @@
+# DSH 0.3.0-rc.2 兼容性说明
+
+本页记录 0.14.0 对 **DSH 0.3.0-rc.2** 的兼容适配。旧文档中的「rc.2」指 DSH 0.2.2-rc.2；本页明确写 0.3.0-rc.2。适配在 `fix/dsh-0.3.0-rc.2` 分支完成，尚未发布；发布版本号由维护者决定。
+
+## 运行时变化与适配
+
+- **版本声明。** `engines.dsh` 和 `@deepseek-ai/dsh` peerDependencies 放宽为 `>=0.2.2-rc.1 <0.4`。DSH 0.3.0-rc.2 的预检按 `@deepseek-ai/dsh-*` peerDependencies 判断兼容性，旧声明 `<0.3` 会让预检直接禁用插件。
+- **配置解析。** 0.3.0-rc.2 移除 `entryListSchema`。Hub 在 1.2.x 上用 `@deepseek-ai/cordis-plugin-include` 的 `parseEntryYaml` 读取 profile patch 与 agent preset 文档，在旧运行时的 1.1.x 上回退到 `entryListSchema`；并把该包声明为 `^1.2.0` 依赖。
+- **工具注册表。** 0.3.0-rc.2 用 `ctx.tools` 的 `getAll(scope)` / `execute(batch)` 取代旧 `schemas()` / `resolve()` / `setExecutor()`，并移除了 `@deepseek-ai/dsh-tool-executor-native`。Hub 的配置助手 preset 不再挂载旧的 `native-tools` 行；只有检测到旧运行时（`ctx.tools.schemas` 为函数）才保留该行。团队路由安装守卫改为检测 `resolve` 或 `getAll` 任一存在。
+- **模型白名单。** 0.3.0-rc.2 删除了会话创建时捕获的 allowlist 投影（`subagentModelSelectionPolicy`）；`ctx.subagentModelSelection` 提供 `allowedRoutes()` / `defaultRoute()`，不再有 `current()`。Hub 的 policy 读取本来就把会话捕获层当作可选；本次只调整 e2e 断言：0.3.0-rc.2 断言 captured 为空且提示为空。
+- **子代理返回。** 原生 `subagent` 返回 `{ kind: 'activation', name }`，不再带 `subagentId`；e2e driver 通过 `ctx.subagents.resolveName(parent, name, signal)` 得到会话 id，`agentPreset` 改从 `agentPreset` 会话投影读取。
+- **Team。** 0.3.0-rc.2 移除了原生 `spawn_teammate` 工具、`@deepseek-ai/dsh-agent-team` 的 `spawnTeammate`/成员名单接口，以及 `@deepseek-ai/dsh-experimental-agent-team-profile`；Team 复用标准 `subagent` / `subagent_fork` 和任务板工具。Hub 的跨模型 Team 入口 `hub_spawn_teammate` 仍只适用于 0.2.2-rc.1，在 0.3.0-rc.2 不会安装；具名角色通过标准 `subagent` + `agent_preset` 使用，模型和推理强度由原生模型选择（或 Hub 路由守卫）处理。把 Team 路由重设计到 0.3.0 的新 Team 模型不在本次兼容范围内。
+
+## 验证
+
+- 单元测试：316 通过，0 失败。
+- 默认 e2e（隔离 `@deepseek-ai/dsh` 0.3.0-rc.2，模型流被 fixture 拦截）：31 项通过，0 失败。
+- 原生插槽回归：通过。0.3.0-rc.2 把 slot 注册实现移到了 `@deepseek-ai/dsh-client-ui-slots/client`，测试改为优先读取该实现，找不到时回退旧 renderer bundle。
+- 旧运行时回归：`@deepseek-ai/dsh` 0.2.2-rc.1 完整套件通过（316 项单测，e2e 97 项：默认 31、Team 8、routed initial 41、recovery 17，原生插槽回归通过）；`@deepseek-ai/dsh` 0.2.2-rc.2 完整套件通过（316 项单测，e2e 50 项：native initial 43、recovery 7，原生插槽回归通过）。
+
+复现命令（仓库根目录）：
+
+```bash
+DSH_SDK_DIR="/absolute/path/to/@deepseek-ai/dsh" DSH_EXPECT_VERSION=0.3.0-rc.2 bash test.sh
+npm run docs:check
+```
+
+0.3.0-rc.2 的 `test.sh` 只跑默认 e2e 与 native-slot；`HUB_TEAM_E2E=true` / `HUB_ROUTED_TEAM_E2E=true` 覆盖的旧 `spawn_teammate` Team 场景会直接报错退出，因为该 API 已从 0.3.0-rc.2 移除。

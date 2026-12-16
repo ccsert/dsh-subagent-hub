@@ -10,6 +10,10 @@
 
 - 在 DSH 0.3.0-rc.2 上支持 Hub Team 路由：`hub_spawn_teammate` 通过公开 `startActivation` 的 `spawn` / `fork` 与 `agentOptions` 创建成员，仅在根会话开启 Team 模式后可见；保留模型钉住、角色指令、路由与上下文预检、冷恢复。普通原生 Team 成员不产生 Hub 绑定。
 
+### 修复
+
+- [#3](https://github.com/ccsert/dsh-subagent-hub/issues/3)：按当前委派工具和模型策略生成提示；不再把旧会话不可选的模型列为可用，并压缩不能选择角色时的目录。
+
 ### 工具
 
 - `npm run pack:check` 兼容 npm 12 的 `npm pack --json` 对象输出（旧版为数组）。

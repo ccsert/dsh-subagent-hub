@@ -20,7 +20,7 @@ test('the section says which named agent and which model serve which purpose', (
   assert.match(text, /## Choosing a subagent/)
   assert.match(text, /`hub-agent-reviewer` — Reviews a diff and reports findings/)
   assert.match(text, /tags: reasoning/)
-  assert.match(text, /routes: pro = provider="deepseek-official" model="deepseek-v4-pro" \[reasoning\]/)
+  assert.match(text, /routes: pro\)/)
   assert.match(text, /`hub-agent-generalist` — Handles any task/)
   assert.match(text, /`provider="deepseek-official" model="deepseek-flash"` — tags: fast, cheap; DeepSeek Flash/)
   assert.match(text, /`provider="deepseek-official" model="deepseek-v4-pro"` — tags: reasoning/)
@@ -68,4 +68,29 @@ test('configuration problems are disclosed to the model instead of vanishing', (
     agents: [{ id: 'ghost', description: 'Broken', routes: ['nope'] }],
   })
   assert.match(promptSection({ catalog: broken, params: both }), /Ignored configuration problems: agent "ghost" names unknown route: nope/)
+})
+
+test('without a role selector the prompt keeps names but not full descriptions or route details', () => {
+  const text = promptSection({ catalog, params: { agentPreset: false, model: true } })
+  assert.match(text, /2 configured named agents.*hub-agent-reviewer.*hub-agent-generalist/)
+  assert.match(text, /cannot select a Hub role/)
+  assert.doesNotMatch(text, /Reviews a diff|Handles any task|Named agents:/)
+  assert.match(text, /Hub route ID "pro"/)
+})
+
+test('the native Team role selector keeps details even without an independent tool', () => {
+  const text = promptSection({ catalog, params: { independent: [], team: { model: false, agentPreset: true } } })
+  assert.match(text, /Named agents:/)
+  assert.match(text, /hub-agent-reviewer.*Reviews a diff/)
+  assert.doesNotMatch(text, /Hub Team role ID/)
+})
+
+test('mixed Hub Team and native routes describe where each route can actually be selected', () => {
+  const text = promptSection({ catalog, nativeRoutes: [catalog.routes.get('flash')], params: {
+    ...both, independent: [{ name: 'subagent', agentPreset: true, model: true } ],
+    team: { hubRouting: true, nativeTool: false },
+  } })
+  assert.match(text, /Hub Team role ID: "reviewer"/)
+  assert.match(text, /Hub route ID "pro".*Hub Team only/)
+  assert.doesNotMatch(text, /Hub route ID "flash".*Hub Team only/)
 })

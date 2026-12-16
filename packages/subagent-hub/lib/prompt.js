@@ -1,32 +1,45 @@
 // Model-facing catalog section: which named agent to use for what, and which model carries
 // which capability tags, including the optional plugin-owned native Team routing entry.
 
-import { sessionPolicyNotice } from './policy.js'
-import { allowedModels, routeLabel, routeSummary } from './router.js'
+import { includesPair } from './policy.js'
+import { knownTags, routeLabel } from './router.js'
 
 /**
  * @typedef {import('./router.js').Route} Route
  * @typedef {import('./guard.js').GuardAgent & { description: string, needs?: string[] }} PromptAgent
  * @typedef {{ routes: Map<string, Route>, agents: PromptAgent[], tags: string[], problems: string[] }} PromptCatalog
  * @typedef {{ name: string, agentPreset: boolean, model: boolean, nameInput?: boolean, effort?: boolean }} DelegationInputs
- * @typedef {{ agentPreset: boolean, model: boolean, independent?: DelegationInputs[], team?: { model: boolean, agentPreset?: boolean, effort?: boolean, hubRouting?: boolean, nativeTool?: boolean } }} PromptParameters
+ * @typedef {{ agentPreset: boolean, model: boolean, listModels?: boolean, independent?: DelegationInputs[], team?: { model?: boolean, agentPreset?: boolean, effort?: boolean, hubRouting?: boolean, nativeTool?: boolean } }} PromptParameters
  */
 
 /**
  * Compose the section text. Parameters that the official tool does not expose in this
  * composition are described as informational instead of inviting a failing call.
- * `layers` carries the comparison between the live configuration and this Session's captured
- * allowlist, so a route that only a new Session can use is never advertised as available here.
+ * Captured policy limits both paths. A live native policy only limits explicit
+ * native selection; Hub Team selects through its own route guard.
  * @param {{ catalog: PromptCatalog, params: PromptParameters, limit?: number, limitTools?: string[],
- *   layers?: import('./policy.js').ReturnType<typeof import('./policy.js').compareLayers> }} input
+ *   sessionRoutes?: Array<{provider: string, model: string}>, nativeRoutes?: Array<{provider: string, model: string}> }} input
  * @returns {string} section markdown, or '' when there is nothing to say.
  */
-export function promptSection({ catalog, params, limit = 0, limitTools = ['subagent', 'subagent_fork'], layers }) {
-  const { agents, routes, tags, problems } = catalog
+export function promptSection({ catalog, params, limit = 0, limitTools = ['subagent', 'subagent_fork'], sessionRoutes, nativeRoutes }) {
+  const { agents, routes, problems } = catalog
   if (agents.length === 0 && routes.size === 0) return ''
   const lines = ['## Choosing a subagent']
   const namedTools = (params.independent ?? []).filter(tool => tool.nameInput)
   const nativeNamed = namedTools.length > 0
+  const hubTeam = params.team?.hubRouting === true
+  const nativePreset = params.agentPreset || (params.independent ?? []).some(tool => tool.agentPreset) || params.team?.agentPreset === true
+  const nativeModel = params.model || (params.independent ?? []).some(tool => tool.model) || params.team?.model === true
+  const visibleRoutes = new Map()
+  const hubOnly = new Set()
+  for (const [id, route] of routes) {
+    if (sessionRoutes !== undefined && !includesPair(sessionRoutes, route.provider, route.model)) continue
+    const nativeAllows = nativeRoutes === undefined || includesPair(nativeRoutes, route.provider, route.model)
+    if (!nativeAllows && !hubTeam) continue
+    visibleRoutes.set(id, route)
+    if (hubTeam && nativeModel && !nativeAllows) hubOnly.add(id)
+  }
+  const tags = knownTags(visibleRoutes)
   if (params.team !== undefined && params.independent?.length === 0) {
     lines.push(params.team.hubRouting
       ? 'This session exposes native Agent Teams and the Hub explicit-route creation entry. Use `hub_spawn_teammate` for an independently selected member model.'
@@ -64,27 +77,36 @@ export function promptSection({ catalog, params, limit = 0, limitTools = ['subag
       else if (agents.length > 0 && params.team.model) lines.push('This Team tool has no `agent_preset` input. The named-role catalog is informational for Team creation; do not infer a role from a teammate name.')
     }
   }
-  if (agents.length > 0) {
+  if (agents.length > 0 && !nativePreset && !hubTeam) {
+    const names = agents.map(agent => agent.name && agent.name !== agent.id
+      ? `\`${agent.presetId}\` (${agent.name})` : `\`${agent.presetId}\``)
+    lines.push('', `${agents.length} configured named agents: ${names.join(', ')}. Current tools cannot select a Hub role. If the user names one, explain this limitation; the Hub settings show full role details.`)
+  } else if (agents.length > 0) {
     lines.push('', 'Named agents:')
     for (const agent of agents) {
       const details = []
       const needs = [...new Set([...(agent.needs ?? []), ...declaredTags(routes, agent.routes)])]
       if (needs.length > 0) details.push(`tags: ${needs.join(', ')}`)
-      details.push(`routes: ${describeRoutes(routes, agent.routes)}`)
-      const teamRole = params.team?.hubRouting ? `; Hub Team role ID: ${JSON.stringify(agent.id)}` : ''
+      details.push(`routes: ${describeRouteRefs(routes, visibleRoutes, agent.routes)}`)
+      const teamRole = !hubTeam ? '' : agent.basePreset && agent.basePreset !== 'standard'
+        ? '; not selectable through Hub Team (custom basePreset)'
+        : `; Hub Team role ID: ${JSON.stringify(agent.id)}`
       lines.push(`- \`${agent.presetId}\` — ${agent.description} (${details.join('; ')}${teamRole}).`)
     }
   }
-  if (routes.size > 0) {
-    lines.push('', 'Models:')
-    for (const route of routes.values()) {
+  if (routes.size > 0 && visibleRoutes.size === 0) {
+    lines.push('', 'No configured Hub route is available under the current child model policy. Do not retry a refused route.')
+  }
+  if (visibleRoutes.size > 0) {
+    lines.push('', nativeModel || hubTeam ? 'Models:' : 'Models (reference only; current tools do not expose model selection):')
+    for (const route of visibleRoutes.values()) {
       const tagsPart = route.tags.length > 0 ? ` — tags: ${route.tags.join(', ')}` : ''
       const notePart = route.note === undefined ? '' : `; ${route.note}`
       const effortPart = route.reasoningEffort === undefined ? '' : `; default reasoning_effort: ${JSON.stringify(route.reasoningEffort)}`
-      const teamRoute = params.team?.hubRouting ? `Hub route ID ${JSON.stringify(route.id)}: ` : ''
-      lines.push(`- ${teamRoute}\`${routeLabel(route)}\`${tagsPart}${effortPart}${notePart}`)
+      const scope = hubOnly.has(route.id) ? ' (Hub Team only)' : ''
+      lines.push(`- Hub route ID ${JSON.stringify(route.id)}: \`${routeLabel(route)}\`${tagsPart}${effortPart}${notePart}${scope}`)
     }
-    if ([...routes.values()].some(route => route.reasoningEffort !== undefined)) {
+    if ([...visibleRoutes.values()].some(route => route.reasoningEffort !== undefined)) {
       const scope = params.team?.effort
         ? 'The same route default applies to `spawn_teammate`, whose schema exposes `reasoning_effort`; pass it explicitly. Workflow has no such guidance.'
         : params.team?.hubRouting && params.team.nativeTool === false
@@ -100,12 +122,10 @@ export function promptSection({ catalog, params, limit = 0, limitTools = ['subag
       : '`subagent`, `subagent_fork`, and `spawn_teammate`'
     lines.push(`The configured child route list applies to ${creationTools}, including inherited models. If the parent model is not listed, use a tool that actually exposes provider/model to select an allowed child route.`
       + (params.team?.hubRouting ? ' `hub_spawn_teammate` instead validates its explicit Hub route before creation and checks that assignment before every member step.' : ''))
-    // The Session's own snapshot outranks the list above; say so before the model retries.
-    const notice = layers === undefined ? '' : sessionPolicyNotice(layers)
-    if (notice !== '') lines.push(notice)
-    const restricted = agents.some(agent => (agent.routes?.length ?? 0) > 0)
+    const restricted = (nativePreset || hubTeam) && agents.some(agent => (agent.routes?.length ?? 0) > 0)
     if (restricted) lines.push('When a named agent lists routes, the child `provider`/`model` must be one of that agent\'s routes; any other route is rejected before the child starts.')
   }
+  if (routes.size > 0 && params.listModels) lines.push('Use `list_subagent_models` to verify native model availability; Hub route limits still apply.')
   if (limit > 0) {
     if (params.team !== undefined) {
       const covered = (params.independent ?? []).filter(tool => limitTools.includes(tool.name)).map(tool => `\`${tool.name}\``)
@@ -139,16 +159,8 @@ function declaredTags(routes, routeIds) {
   return [...new Set(routeIds.flatMap(id => routes.get(id)?.tags ?? []))]
 }
 
-/** Route ids with their concrete provider/model; an empty declaration means "any configured model". */
-function describeRoutes(routes, routeIds) {
-  if (routeIds === undefined || routeIds.length === 0) {
-    const labels = allowedModels(routes).map(routeLabel)
-    return labels.length === 0 ? 'any configured model' : `any configured model (${labels.join(', ')})`
-  }
-  return routeIds
-    .map((id) => {
-      const route = routes.get(id)
-      return route === undefined ? `${id} (unknown)` : `${id} = ${routeSummary(route)}`
-    })
-    .join(', ')
+/** Role rows reference the single route dictionary; never print blocked model IDs as options. */
+function describeRouteRefs(routes, visibleRoutes, routeIds) {
+  if (routeIds === undefined || routeIds.length === 0) return 'any configured model allowed here'
+  return routeIds.map(id => visibleRoutes.has(id) ? id : routes.has(id) ? `${id} (unavailable here)` : `${id} (unknown)`).join(', ')
 }

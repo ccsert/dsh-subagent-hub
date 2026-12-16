@@ -19,7 +19,7 @@ import { Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { AGENT_PRESET_PREFIX, buildCatalog } from './catalog.js'
 import { deriveAgentPreset } from './presets.js'
-import { CREATION_TOOLS, GUARD_PREFIX, concurrencyVerdict, creationRouteVerdict, guardVerdict, modelSelectionAvailable, routeEffortVerdict } from './guard.js'
+import { CREATION_TOOLS, GUARD_PREFIX, concurrencyVerdict, creationRouteVerdict, effectiveRoute, guardVerdict, modelSelectionAvailable, routeEffortVerdict } from './guard.js'
 import { promptSection } from './prompt.js'
 import { MODEL_SETTINGS_ID, modelSettingsFor, officialSettingsPlan, teamRoleEntryIds } from './official-settings.js'
 import { syncOfficialMirror } from './mirror.js'
@@ -425,8 +425,9 @@ export default class SubagentHub extends Service {
     if (independent.length === 0 && teamTool === undefined && !hubRouting) return undefined
     const properties = teamTool?.parameters?.properties ?? {}
     return {
-      agentPreset: independent[0]?.agentPreset ?? false,
-      model: independent[0]?.model ?? false,
+      agentPreset: independent.some(tool => tool.agentPreset),
+      model: independent.some(tool => tool.model),
+      listModels: tools.get('list_subagent_models', scope) !== undefined,
       independent,
       team: teamTool === undefined && !hubRouting ? undefined : {
         ...(teamTool === undefined ? { nativeTool: false } : {
@@ -442,7 +443,27 @@ export default class SubagentHub extends Service {
   sectionText(scope) {
     const params = this.exposedParameters(scope)
     if (params === undefined) return ''
-    return promptSection({ catalog: this.catalog, params, limit: read(this.config.maxConcurrent) ?? 0, limitTools: read(this.config.delegationTools) ?? [] })
+    const sessionRoutes = this.sessionPolicy(scope?.session)
+    return promptSection({ catalog: this.catalog, params, sessionRoutes,
+      nativeRoutes: sessionRoutes === undefined ? this.nativePromptRoutes(scope) : undefined,
+      limit: read(this.config.maxConcurrent) ?? 0, limitTools: read(this.config.delegationTools) ?? [] })
+  }
+
+  /** Read only host-advertised policy; never invent an empty snapshot on 0.3. */
+  nativePromptRoutes(scope) {
+    const service = this.ctx.get('subagentModelSelection')
+    if (!scope?.session || (typeof service?.allowedRoutes !== 'function' && typeof service?.current !== 'function')) return undefined
+    try {
+      // 0.3 uses a live allowlist. Both the live API when disabled and the legacy
+      // runtime without a captured allowlist restrict explicit selection to the parent pair.
+      const routes = service.allowedRoutes?.()
+      if (Array.isArray(routes)) return routePairs(routes)
+      const parent = scope.model?.current?.() ?? effectiveRoute({}, scope)
+      return routePairs(parent ? [parent] : [])
+    } catch {
+      // An invalid official policy must not turn into an unrestricted catalog.
+      return []
+    }
   }
 
   /**
@@ -452,7 +473,6 @@ export default class SubagentHub extends Service {
    */
   sessionContextText(agent) {
     const layers = this.sessionLayers(agent?.session)
-    if (layers.session.length === 0 || layers.inSync) return ''
     return sessionPolicyNotice(layers)
   }
 

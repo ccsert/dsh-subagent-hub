@@ -59,9 +59,9 @@ allowedModels = routes.map(({ provider, model }) => ({ provider, model }))
 
 一个 Host 级 system prompt 段落（order = `TOOL_SUBAGENT + 10`），在**官方委派工具可见**的 agent 上输出：
 
-- 每个具名 agent：preset id、用途、能力标签、限定路由；
-- 每个可用模型：`provider/model`、能力标签、备注；
-- 一段选择指令。根据官方工具当前**实际暴露的参数**调整措辞：`agent_preset` / `provider` / `model` 只有被配置出来时才引导使用；否则明确说明“目录仅供参考、参数未启用”，并提示打开 `manageOfficialSettings`。
+- 工具能选角色时，展示 preset ID、用途、标签和有序的路由 ID；Hub Team 另给出它接收的角色 ID。工具不能选角色时，只列名称并说明限制，不展开描述。
+- 模型字典按路由 ID 列出 `provider/model`、标签、备注和默认推理强度。旧会话使用已记录的白名单与 Hub 实时配置的交集；DSH 0.3 的原生工具读取实时官方白名单。仅 Hub Team 可选的路由单独标记，不当成原生工具的选项。
+- 工具没有对应参数时，不建议传入；如果原生 `list_subagent_models` 可见，可以用它核实模型，Hub 和角色的约束仍然生效。其它委派插件（例如 `subagent_codex`）不按名称推断能力。
 
 段落注入不改变 tool schema，所以不会破坏官方请求前缀以外的缓存结构。
 

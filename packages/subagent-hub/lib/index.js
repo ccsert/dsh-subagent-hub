@@ -330,6 +330,8 @@ export default class SubagentHub extends Service {
    */
   async reconcileNow() {
     if (this.disposed) return { registered: [], skipped: [] }
+    // DSH 0.3 snapshots tool visibility per agent; live route edits can change eligibility.
+    this.teamRouting?.refreshToolVisibility?.()
     for (const problem of this.catalog.problems) this.ctx.logger?.warn?.(`${PACKAGE}: ${problem}`)
     const signature = agentSignature(this.catalog.agents)
     let report
@@ -418,17 +420,21 @@ export default class SubagentHub extends Service {
       })
     }
     const teamTool = tools.get('spawn_teammate', scope)
-    if (independent.length === 0 && teamTool === undefined) return undefined
+    // DSH 0.3+ has no spawn_teammate: the Hub entry is advertised only while the Team mode is enabled.
+    const hubRouting = this.teamRouting?.canCreate(scope) === true && tools.get('hub_spawn_teammate', scope) !== undefined
+    if (independent.length === 0 && teamTool === undefined && !hubRouting) return undefined
     const properties = teamTool?.parameters?.properties ?? {}
     return {
       agentPreset: independent[0]?.agentPreset ?? false,
       model: independent[0]?.model ?? false,
       independent,
-      team: teamTool === undefined ? undefined : {
-        model: Object.hasOwn(properties, 'provider') && Object.hasOwn(properties, 'model'),
-        agentPreset: Object.hasOwn(properties, 'agent_preset'),
-        effort: Object.hasOwn(properties, 'reasoning_effort'),
-        ...(this.teamRouting?.canCreate(scope) && tools.get('hub_spawn_teammate', scope) ? { hubRouting: true } : {}),
+      team: teamTool === undefined && !hubRouting ? undefined : {
+        ...(teamTool === undefined ? { nativeTool: false } : {
+          model: Object.hasOwn(properties, 'provider') && Object.hasOwn(properties, 'model'),
+          agentPreset: Object.hasOwn(properties, 'agent_preset'),
+          effort: Object.hasOwn(properties, 'reasoning_effort'),
+        }),
+        ...(hubRouting ? { hubRouting: true } : {}),
       },
     }
   }

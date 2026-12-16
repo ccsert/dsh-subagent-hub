@@ -30,7 +30,7 @@ v2 不再替代官方派发，只给官方子代理补“怎么选”的信息�
 |---|---|---|
 | D1 | 具名 agent 存在哪一层 | **只来自插件配置 `agents`**（profile patch）。官方 `allowedAgentPresets` 是启动时读取的静态列表，会话内创建、工作区扫描、外部来源都无法可靠进入这个列表；v1 的四层来源（profile / workspace / external / session）随之删除。每个定义注册为稳定 id `hub-agent-<id>` 的 Agent Preset |
 | D2 | 子 agent 的模型由谁决定 | 官方 `subagent-model-selection`。插件路由表里的每条 `{provider, model}` 就是 `allowedModels` 的一项；独立任务沿用官方选择；Hub Team 入口通过公开 `agent.model.select()` 显式绑定已校验路线，不写 `agentOptions`、不做回退 |
-| D3 | 用什么工具派发 | rc.2 使用**原生具名委派**；rc.1 的 Team 跨模型入口使用薄封装 `hub_spawn_teammate`，复用原生生命周期。不恢复 `delegate`，不替换或隐藏原生工具 |
+| D3 | 用什么工具派发 | rc.2 使用**原生具名委派**；0.2.2-rc.1 与 0.3.0-rc.2 的 Team 跨模型入口使用薄封装 `hub_spawn_teammate`，复用原生生命周期。不恢复 `delegate`，不替换或隐藏原生工具 |
 | D4 | 界面放哪 | 沿用官方派发、会话与设置基础设施，不恢复 v1 独立路由侧栏。Plugins 配置卡片和设置入口共用表单；0.10.0 起标题栏补只读模型标识；0.13.0 从官方标题栏 actions 打开原生右侧栏中的只读子智能体总览，统一成员、任务、运行证据和拒绝诊断，详见 [总览契约](overview-design.md) |
 | D5 | 是否替用户改官方配置 | 默认**不**。`manageOfficialSettings` 默认 `false`；只有显式打开时才通过 `configEditor` 写入 `allowedAgentPresets` 与模型允许列表 |
 | D6 | 路由约束怎么表达 | 官方 `allowedAgentPresets` 只能约束“可选哪些预设”，不能约束“这个预设只能用哪些模型”。用 `tools/pre-execute` 守卫在读官方工具参数、派发发生之前拒绝越界组合 |

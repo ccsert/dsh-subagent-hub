@@ -1,6 +1,6 @@
 # DSH 0.3.0-rc.2 兼容性说明
 
-本页记录 0.14.0 对 **DSH 0.3.0-rc.2** 的兼容适配。旧文档中的「rc.2」指 DSH 0.2.2-rc.2；本页明确写 0.3.0-rc.2。适配在 `fix/dsh-0.3.0-rc.2` 分支完成，尚未发布；发布版本号由维护者决定。
+本页记录 Hub **0.15.0** 对 **DSH 0.3.0-rc.2** 的兼容适配。旧文档中的「rc.2」指 DSH 0.2.2-rc.2。旧 alpha、其他预发行版及整个 manifest 允许范围未逐一验证；0.3 用户建议升级到 0.3.0-rc.2。
 
 ## 运行时变化与适配
 
@@ -14,11 +14,13 @@
 
 ## 验证
 
-- 单元测试：316 通过，0 失败。
-- 默认 e2e（隔离 `@deepseek-ai/dsh` 0.3.0-rc.2，模型流被 fixture 拦截）：31 项通过，0 失败。
+发布候选在 Mac arm64 上从 npm 归档解包测试；另用隔离 Desktop 0.3.0-rc.2 profile 确认打包插件可安装和加载、设置已注册、前端资源可访问。没有调用真实模型、测试正式用户 profile 或操作实际 GUI。
+
+- 单元测试：323 通过，0 失败。
+- 默认 e2e（隔离 `@deepseek-ai/dsh` 0.3.0-rc.2，模型流被 fixture 拦截）：32 项通过，0 失败。
 - Team 路由 e2e（`HUB_ROUTED_TEAM_E2E=true`）：初始进程 46 项、恢复进程 17 项通过，覆盖 Team 模式前后及热更新路由时的工具可见性、fresh/fork 创建、显式路由与推理强度、角色指令、普通原生成员无绑定、负例拒绝、唤醒保持模型、非 GPT Lead 与跨进程恢复。
 - 原生插槽回归：通过。0.3.0-rc.2 把 slot 注册实现移到了 `@deepseek-ai/dsh-client-ui-slots/client`，测试改为优先读取该实现，找不到时回退旧 renderer bundle。
-- 旧运行时回归：`@deepseek-ai/dsh` 0.2.2-rc.1 完整套件通过（316 项单测，e2e 97 项：默认 31、Team 8、routed initial 41、recovery 17，原生插槽回归通过）；`@deepseek-ai/dsh` 0.2.2-rc.2 完整套件通过（316 项单测，e2e 50 项：native initial 43、recovery 7，原生插槽回归通过）。
+- 旧运行时回归：`@deepseek-ai/dsh` 0.2.2-rc.1 完整套件通过（323 项单测，e2e 98 项：默认 32、Team 8、routed initial 41、recovery 17，原生插槽回归通过）；`@deepseek-ai/dsh` 0.2.2-rc.2 完整套件通过（323 项单测，e2e 50 项：native initial 43、recovery 7，原生插槽回归通过）。
 
 复现命令（仓库根目录）：
 

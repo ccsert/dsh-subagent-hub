@@ -2,9 +2,9 @@
 
 插件已发布到 [npm](https://www.npmjs.com/package/dsh-subagent-hub)，也通过 [GitHub Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 提供固定归档。Team 与继承路由守卫需要 0.10.2 或更高版本。
 
-0.14.0 的最低要求是 **`@deepseek-ai/dsh` 0.2.2-rc.1**，本版最终归档已分别通过 rc.1 和 rc.2 隔离 SDK 验收，并增加对 0.3.0-rc.2 的支持（见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md)）。Desktop rc.2 的本地开发安装件另有实际页面与配置保留验收记录，见 [兼容性说明](compatibility-rc2.md)。插件使用官方 Agent Presets、模型选择和会话投影接口。先在 DSH 中配置并验证要使用的模型供应商。
+0.15.0 的最低要求是 **DSH 0.2.2-rc.1**。本版的验证范围和 Team 功能边界见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md)。不把 0.3.0-alpha.1 视为已验证版本；0.3 用户建议升级到 0.3.0-rc.2。插件升级需要重启宿主；升级前保留已有 profile 配置。先在 DSH 中配置并验证要使用的模型供应商。
 
-CLI 管理的独立 profile 可以使用 `dsh plugin --profile web add dsh-subagent-hub@0.14.0`。Desktop 用户应使用应用自身的插件安装/管理入口；若按下文手动修改 Desktop profile，先退出应用，完成后再启动。
+CLI 管理的独立 profile 可以使用 `dsh plugin --profile web add dsh-subagent-hub@0.15.0`。Desktop 用户应使用应用自身的插件安装/管理入口；若按下文手动修改 Desktop profile，先退出应用，完成后再启动。
 
 ## 1. 找到目标 profile
 
@@ -18,10 +18,10 @@ export DSH_PROFILE_DIR="$HOME/.dsh/profiles/desktop"
 
 ## 2. 安装插件包
 
-推荐从 [v0.14.0 Release](https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.14.0) 的 Assets 下载 `dsh-subagent-hub-0.14.0.tgz`。同页提供 SHA-256 校验文件。
+推荐从 [v0.15.0 Release](https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.0) 的 Assets 下载 `dsh-subagent-hub-0.15.0.tgz`。同页提供 SHA-256 校验文件。
 
 ```bash
-pnpm --dir "${DSH_PROFILE_DIR:?}" add /absolute/path/to/dsh-subagent-hub-0.14.0.tgz
+pnpm --dir "${DSH_PROFILE_DIR:?}" add /absolute/path/to/dsh-subagent-hub-0.15.0.tgz
 ```
 
 从仓库检出安装时，包目录位于仓库的 `packages/subagent-hub`，不是仓库根目录：

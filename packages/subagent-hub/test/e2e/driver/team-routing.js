@@ -118,6 +118,12 @@ export async function runRoutedTeamChecks(ctx, config, report, { waitFor, reques
       for (let attempt = 0; attempt < 50 && !(await toolVisible()); attempt++) await new Promise(resolve => setTimeout(resolve, 100))
     }
     check('lead-sees-routed-team-tool', await toolVisible())
+    if (modernTeam) {
+      await configure({ routes: [], agents: [] })
+      check('lead-tool-hidden-after-removing-all-routes', teams.isEnabled(root) && !(await toolVisible()))
+      await configure({ routes, agents: roles })
+      check('lead-tool-restored-after-adding-routes', teams.isEnabled(root) && await toolVisible())
+    }
     const section = (await ctx.systemPrompt.assemble({ scope: root })).sections.find(section => section.name === 'dsh-subagent-hub')?.text
     check('lead-catalog-has-explicit-route-and-role', section?.includes('hub_spawn_teammate') && section.includes('Hub route ID "minimax"') && section.includes('Hub Team role ID: "builder"'), section)
 

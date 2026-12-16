@@ -330,6 +330,8 @@ export default class SubagentHub extends Service {
    */
   async reconcileNow() {
     if (this.disposed) return { registered: [], skipped: [] }
+    // DSH 0.3 snapshots tool visibility per agent; live route edits can change eligibility.
+    this.teamRouting?.refreshToolVisibility?.()
     for (const problem of this.catalog.problems) this.ctx.logger?.warn?.(`${PACKAGE}: ${problem}`)
     const signature = agentSignature(this.catalog.agents)
     let report

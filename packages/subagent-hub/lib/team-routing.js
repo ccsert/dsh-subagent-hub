@@ -354,6 +354,7 @@ export function installTeamRouting(hub) {
         remember(registry.register(tool))
         const sync = agent => registry.set(agent, runtime.canCreate(agent) ? [HUB_TEAM_TOOL] : [])
         const syncAll = () => { for (const agent of ctx.agents.list()) sync(agent) }
+        runtime.refreshToolVisibility = syncAll
         remember(ctx.on('agent/created', ({ agent }) => sync(agent)))
         remember(ctx.on('subagent/start', ({ id }) => { const child = ctx.agents.get(id); if (child) sync(child) }))
         remember(ctx.on('session/event', (_session, event) => { if (event.type === 'team/mode') syncAll() }, { global: true }))

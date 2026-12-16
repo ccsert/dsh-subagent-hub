@@ -16,7 +16,7 @@
 
 - 单元测试：316 通过，0 失败。
 - 默认 e2e（隔离 `@deepseek-ai/dsh` 0.3.0-rc.2，模型流被 fixture 拦截）：31 项通过，0 失败。
-- Team 路由 e2e（`HUB_ROUTED_TEAM_E2E=true`）：初始进程 44 项、恢复进程 17 项通过，覆盖 Team 模式前后工具可见性、fresh/fork 创建、显式路由与推理强度、角色指令、普通原生成员无绑定、负例拒绝、唤醒保持模型、非 GPT Lead 与跨进程恢复。
+- Team 路由 e2e（`HUB_ROUTED_TEAM_E2E=true`）：初始进程 46 项、恢复进程 17 项通过，覆盖 Team 模式前后及热更新路由时的工具可见性、fresh/fork 创建、显式路由与推理强度、角色指令、普通原生成员无绑定、负例拒绝、唤醒保持模型、非 GPT Lead 与跨进程恢复。
 - 原生插槽回归：通过。0.3.0-rc.2 把 slot 注册实现移到了 `@deepseek-ai/dsh-client-ui-slots/client`，测试改为优先读取该实现，找不到时回退旧 renderer bundle。
 - 旧运行时回归：`@deepseek-ai/dsh` 0.2.2-rc.1 完整套件通过（316 项单测，e2e 97 项：默认 31、Team 8、routed initial 41、recovery 17，原生插槽回归通过）；`@deepseek-ai/dsh` 0.2.2-rc.2 完整套件通过（316 项单测，e2e 50 项：native initial 43、recovery 7，原生插槽回归通过）。
 

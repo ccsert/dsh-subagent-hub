@@ -1,5 +1,15 @@
 # Changelog
 
+## 未发布 — DSH 0.3.0-rc.2 兼容
+
+### 兼容性
+
+- 支持 DSH 0.3.0-rc.2：版本声明放宽到 `<0.4`；配置解析改用 `parseEntryYaml` 并声明 `@deepseek-ai/cordis-plugin-include`；配置助手不再挂载已移除的旧工具执行器；e2e 适配工具注册表与新的 `subagent` 返回值。跨模型 Team 入口 `hub_spawn_teammate` 仍只用于 0.2.2-rc.1。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
+
+### 工具
+
+- `npm run pack:check` 兼容 npm 12 的 `npm pack --json` 对象输出（旧版为数组）。
+
 ## 0.14.0 — 原生具名委派、用量分析与设置改进
 
 ### 新功能

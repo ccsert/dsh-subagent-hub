@@ -232,7 +232,9 @@ class TeamRouting {
 /** All dependencies are optional for Hub itself; older/non-Team profiles retain existing behavior. */
 export function installTeamRouting(hub) {
   return hub.ctx.inject(['agentTeams', 'agents', 'subagents', 'sessions', 'sessionProjections', 'tools', 'llm'], async ctx => {
-    if (typeof sessionRecords.appendPluginRecord !== 'function' || typeof ctx.tools.resolve !== 'function'
+    // 0.3+ dropped `tools.resolve()`; `tools.getAll(agent)` is the scope-based replacement.
+    const hasToolScopes = typeof ctx.tools.resolve === 'function' || typeof ctx.tools.getAll === 'function'
+    if (typeof sessionRecords.appendPluginRecord !== 'function' || !hasToolScopes
       || typeof ctx.sessions.flush !== 'function' || typeof ctx.agentTeams.spawnTeammate !== 'function'
       || typeof ctx.agentTeams.membership !== 'function' || typeof ctx.agentTeams.listMembers !== 'function'
       || typeof ctx.subagents.getProvider !== 'function' || typeof ctx.subagents.registerProvider !== 'function') return

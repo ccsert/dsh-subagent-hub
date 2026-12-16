@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.14.0"><img src="https://img.shields.io/badge/version-0.14.0-66c8ab" alt="Version 0.14.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1"></a>
+  <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-316_unit-66c8ab" alt="316 development unit tests verified"></a>
 </p>
 
@@ -14,6 +14,8 @@
 # Subagent Hub
 
 0.14.0 支持 rc.2 原生具名委派，并改进设置页和子智能体总览。详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
+
+0.14.0 同时兼容 DSH 0.3.0-rc.2：适配工具注册表、Include 的 YAML 解析与原生具名委派；旧 Team 创建入口仍仅用于 0.2.2-rc.1。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
 
 给 DeepSeek Harness 的官方子 agent 补上**角色、模型选择信息和路由边界**。主 agent 可以找到适合的审查、测试或调研角色；你可以在设置里维护允许的模型，并在子会话中查看最近请求用了哪个模型。
 
@@ -81,7 +83,7 @@
 
 ## 快速开始
 
-开发验证使用 **`@deepseek-ai/dsh` 0.2.2-rc.1 和 0.2.2-rc.2** 隔离 SDK；最终发布归档的 SDK 门禁另行核对。先在 DSH 中配置好可以调用的模型供应商。
+开发验证使用 **`@deepseek-ai/dsh` 0.2.2-rc.1、0.2.2-rc.2 和 0.3.0-rc.2** 隔离 SDK；最终发布归档的 SDK 门禁另行核对。先在 DSH 中配置好可以调用的模型供应商。
 
 1. 在 [Release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 下载 `dsh-subagent-hub-0.14.0.tgz`。
 2. 在目标 profile 目录安装归档：
@@ -211,7 +213,7 @@ bash test.sh           # 真实 DSH 运行时集成验证，使用临时 DSH_HOM
 npm run pack:check     # 检查将交付的 npm 格式归档
 ```
 
-开发验证通过 **316 项单测**，以及设置页 26 项、总览 18 项浏览器组件检查。此前隔离 SDK 验证包含 rc.2 的 43+7 项、rc.1 的 97 项断言及两套 SDK 插槽回归；模型流由 fixture 拦截。最终发布归档的 SDK 门禁另行核对。0.13.0 的真实 Qoder 19 项属于历史验证。浏览器检查使用实际组件 fixture，不代表用户 GUI 或移动端验收；详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
+开发验证通过 **316 项单测**，以及设置页 26 项、总览 18 项浏览器组件检查。此前隔离 SDK 验证包含 rc.2 的 43+7 项、rc.1 的 97 项断言及两套 SDK 插槽回归；0.3.0-rc.2 的默认 e2e 31 项与原生插槽回归通过；模型流由 fixture 拦截。最终发布归档的 SDK 门禁另行核对。0.13.0 的真实 Qoder 19 项属于历史验证。浏览器检查使用实际组件 fixture，不代表用户 GUI 或移动端验收；详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
 
 欢迎通过 [Issues](https://github.com/ccsert/dsh-subagent-hub/issues) 报告问题或提交 PR。架构、验证环境和发版步骤见 [CONTRIBUTING](CONTRIBUTING.md)、[设计说明](docs/design.md)和[发布指南](docs/releasing.md)。v0.3.0 的旧架构保留在对应 tag 中。
 

@@ -9,7 +9,9 @@ const directory = resolve(root, 'packages/subagent-hub')
 const pkg = JSON.parse(readFileSync(resolve(directory, 'package.json'), 'utf8'))
 const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: directory, encoding: 'utf8' })
 if (result.status !== 0) throw new Error(result.stderr || result.stdout || 'npm pack failed')
-const [report] = JSON.parse(result.stdout)
+const packed = JSON.parse(result.stdout)
+// npm <= 11 prints an array of reports; npm 12 keys reports by package name.
+const [report] = Array.isArray(packed) ? packed : [packed[pkg.name] ?? Object.values(packed)[0]]
 assert.equal(report.name, pkg.name)
 assert.equal(report.version, pkg.version)
 const paths = new Set(report.files.map(file => file.path))

@@ -62,7 +62,15 @@ function actualListRegister(source) {
 }
 
 const renderer = installedRenderer()
-const register = actualListRegister(renderer.source)
+// DSH 0.3+ ships the slot registry as its own client module instead of bundling it into
+// the renderer entry. Prefer that module when it carries the validator; older SDKs fall
+// back to the renderer bundle.
+let registerSource = renderer.source
+try {
+  const slots = readFileSync(sdkRequire.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
+  if (slots.includes('requires options.id')) registerSource = slots
+} catch {}
+const register = actualListRegister(registerSource)
 const slot = 'conversation.session.header.utilities'
 const record = { spec: { kind: 'list', scope: 'session' }, entries: [] }
 const registry = { records: new Map([[slot, record]]), markDirty() {}, releaseEntry() {} }

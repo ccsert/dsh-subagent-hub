@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { executeTool } from './execute.js'
+import { toolSchemas } from './compat.js'
 
 export async function runConfigurationChecks(ctx, config, report) {
   const id = 'hub-configurator'
@@ -27,7 +28,7 @@ export async function runConfigurationChecks(ctx, config, report) {
   if (restore.isError) throw new Error(`Configuration restore: ${restore.error?.message}`)
   await ctx.subagentHub.whenSettled()
   report.configuration = {
-    registered: report.presets.includes(id), schema: ctx.tools.schemas(agent).map(tool => tool.name), model: agent.options,
+    registered: report.presets.includes(id), schema: toolSchemas(ctx, agent).map(tool => tool.name), model: agent.options,
     read: { revision: before.revision, routeCount: before.configuration.routes.length, catalogGroups: before.models.groups.length },
     preview: preview.value, previewUnchanged: JSON.stringify(unchanged.value.configuration) === JSON.stringify(before.configuration),
     saved: saved.value, registeredRole: rolePreset && { id: rolePreset.id, name: rolePreset.name, broken: rolePreset.broken },

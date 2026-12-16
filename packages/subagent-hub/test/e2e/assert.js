@@ -77,11 +77,16 @@ check('the prompt section lists named agents, capability tags, routes, and model
 check('the Session captured allowlist is readable in the real runtime and matches the configuration', () => {
   const policy = report.sessionPolicy
   assert.ok(policy !== undefined, 'the driver must expose the session layers')
+  assert.equal(policy.notice, '', 'an in-sync Session adds no prompt text')
+  const configured = report.modelSelection?.allowedModels ?? []
+  if (report.capabilities?.sessionAllowlist === false) {
+    // 0.3.0-rc.2 reads the live allowlist on every call; there is no Session-captured copy.
+    assert.deepEqual(policy.captured, [], 'the runtime no longer records an allowlist into the Session')
+    return
+  }
   assert.ok(Array.isArray(policy.captured) && policy.captured.length > 0,
     'the native subagent tool records the allowlist into the Session; the Hub reads that projection')
   assert.equal(policy.inSync, true, 'a fresh Session captures exactly the configured routes')
-  assert.equal(policy.notice, '', 'an in-sync Session adds no prompt text')
-  const configured = report.modelSelection?.allowedModels ?? []
   assert.deepEqual(policy.captured.map(route => `${route.provider}/${route.model}`),
     configured.map(route => `${route.provider}/${route.model}`))
 })

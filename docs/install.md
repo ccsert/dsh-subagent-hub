@@ -2,7 +2,7 @@
 
 插件已发布到 [npm](https://www.npmjs.com/package/dsh-subagent-hub)，也通过 [GitHub Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 提供固定归档。Team 与继承路由守卫需要 0.10.2 或更高版本。
 
-0.14.0 的最低要求是 **`@deepseek-ai/dsh` 0.2.2-rc.1**，本版最终归档已分别通过 rc.1 和 rc.2 隔离 SDK 验收。Desktop rc.2 的本地开发安装件另有实际页面与配置保留验收记录，见 [兼容性说明](compatibility-rc2.md)。插件使用官方 Agent Presets、模型选择和会话投影接口。先在 DSH 中配置并验证要使用的模型供应商。
+0.14.0 的最低要求是 **`@deepseek-ai/dsh` 0.2.2-rc.1**，本版最终归档已分别通过 rc.1 和 rc.2 隔离 SDK 验收，并增加对 0.3.0-rc.2 的支持（见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md)）。Desktop rc.2 的本地开发安装件另有实际页面与配置保留验收记录，见 [兼容性说明](compatibility-rc2.md)。插件使用官方 Agent Presets、模型选择和会话投影接口。先在 DSH 中配置并验证要使用的模型供应商。
 
 CLI 管理的独立 profile 可以使用 `dsh plugin --profile web add dsh-subagent-hub@0.14.0`。Desktop 用户应使用应用自身的插件安装/管理入口；若按下文手动修改 Desktop profile，先退出应用，完成后再启动。
 

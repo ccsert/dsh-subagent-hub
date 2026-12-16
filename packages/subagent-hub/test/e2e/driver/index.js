@@ -4,11 +4,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import vm from 'node:vm'
-import { load } from 'js-yaml'
-import { entryListSchema } from '@deepseek-ai/cordis-plugin-include'
 import { createToolResultMessage } from '@deepseek-ai/dsh-llm'
 import { runTeamChecks } from './team.js'
 import { executeTool } from './execute.js'
+import { hasLegacyTools, parseEntryDocument, resolveToolSet, toolSchemas } from './compat.js'
 import { runConfigurationChecks } from './configuration.js'
 import { runRoutedTeamChecks } from './team-routing.js'
 import { runNativeRc2 } from './native-rc2.js'
@@ -83,9 +82,9 @@ export function apply(ctx, config) {
     const resolved = await next()
     if (config.routedTeam || config.sdkVersion === '0.2.2-rc.2') {
       const assembly = await ctx.systemPrompt.assemble({ scope: payload.agent, agent: payload.agent })
-      const toolSet = await ctx.tools.resolve({ agent: payload.agent, modelSelection: payload.agent.model.current(), signal: payload.signal })
+      const toolSet = await resolveToolSet(ctx, payload.agent, payload.signal)
       try { requestRecords.push({ id: payload.agent.id, provider: resolved.provider, model: resolved.model, reasoningEffort: resolved.reasoningEffort, turn: payload.turn, step: payload.step,
-        context: assembly.contexts.map(section => section.text).join('\n'), routedToolVisible: ctx.tools.schemas(payload.agent, toolSet).some(tool => tool.name === 'hub_spawn_teammate') }) }
+        context: assembly.contexts.map(section => section.text).join('\n'), routedToolVisible: toolSchemas(ctx, payload.agent, toolSet).some(tool => tool.name === 'hub_spawn_teammate') }) }
       finally { toolSet.dispose() }
     }
     requests.set(payload.agent.id, `${resolved.provider}/${resolved.model}`)
@@ -118,7 +117,15 @@ export function apply(ctx, config) {
       report.official = await ctx.subagentHub.officialSettingsReady
       report.presets = (await ctx.agentPresets.list()).map(preset => preset.id)
       report.parentModel = ctx.agentDefaultModel.currentSelection()
-      report.modelSelection = ctx.subagentModelSelection.current()
+      // Runtime capabilities the assertions branch on: 0.3.0-rc.2 dropped the legacy tool
+      // executor/resolve API and the Session-captured subagent allowlist projection.
+      report.capabilities = {
+        legacyToolExecutor: hasLegacyTools(ctx),
+        sessionAllowlist: typeof ctx.subagentModelSelection.current === 'function',
+      }
+      report.modelSelection = typeof ctx.subagentModelSelection.current === "function"
+        ? ctx.subagentModelSelection.current()
+        : (() => { const allowed = ctx.subagentModelSelection.allowedRoutes(); return { enabled: allowed !== undefined, allowedModels: allowed ?? [] } })()
       if (config.sdkVersion === '0.2.2-rc.2') {
         await runNativeRc2(ctx, config, report, { waitFor, requestRecords, children })
         report.done = true
@@ -140,7 +147,7 @@ export function apply(ctx, config) {
 
       // The official preset rows the plugin rewrote: spawn row gets the allowlist, fork row keeps
       // its own configuration (the runtime rejects preset selection on fork children).
-      const standard = load((await ctx.agentPresets.readDocument('standard')).content, { schema: entryListSchema })
+      const standard = parseEntryDocument((await ctx.agentPresets.readDocument("standard")).content)
       report.standardRows = flattenRows(standard)
         .filter(row => row?.name === TOOL_PACKAGE)
         .map(row => ({ id: row.id, provider: row.config?.provider, allow: row.config?.allowedAgentPresets, models: row.config?.modelSelectionSettings }))
@@ -193,7 +200,7 @@ export function apply(ctx, config) {
         manageOfficialSettings: hubDescriptor.value?.manageOfficialSettings,
       }
       const standardAllow = async () => {
-        const rows = load((await ctx.agentPresets.readDocument('standard')).content, { schema: entryListSchema })
+        const rows = parseEntryDocument((await ctx.agentPresets.readDocument("standard")).content)
         return flattenRows(rows)
           .filter(row => row?.name === TOOL_PACKAGE && row.config?.provider === 'spawn')
           .flatMap(row => row.config?.allowedAgentPresets ?? [])
@@ -207,7 +214,7 @@ export function apply(ctx, config) {
         setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'standard') },
       })
       const root = handle.agent
-      const schema = ctx.tools.schemas(root).find(item => item.name === 'subagent')
+      const schema = toolSchemas(ctx, root).find(item => item.name === 'subagent')
       const properties = schema?.parameters?.properties ?? {}
       report.subagentSchema = {
         parameters: Object.keys(properties),
@@ -244,18 +251,23 @@ export function apply(ctx, config) {
           }, { surfaceOp: 'append', sourceEventSeqs: [callEvent.seq] })
           return { isError: true, message: result.error?.message ?? textOf({ content: result.content }) }
         }
-        const id = result.value.subagentId
+        // 0.3.0-rc.2 returns { kind: 'activation', name } instead of a subagentId.
+        const id = typeof result.value?.subagentId === 'string'
+          ? result.value.subagentId
+          : await ctx.subagents.resolveName(agent, result.value.name, new AbortController().signal)
         await waitFor(() => children.get(id))
         const request = await waitFor(() => requests.get(id))
         // Accepted continuable dispatch returns before its first turn settles. Wait on the
         // Agent-owned quiescence promise, not a guessed delay or the residency end event.
         if (waitForIdle) await ctx.agents.get(id)?.whenIdle()
         const session = children.get(id)?.session
+        const preset = session === undefined ? undefined
+          : ctx.sessionProjections.snapshot(session, ['agentPreset']).values.agentPreset ?? children.get(id)?.preset
         const model = session === undefined ? undefined : await waitFor(() => {
           const value = ctx.sessionProjections.snapshot(session, ['modelSelection']).values.modelSelection
           return value?.lastUsed ? value : undefined
         }, 2000)
-        return { isError: false, id, preset: children.get(id)?.preset, prompt: children.get(id)?.prompt, request,
+        return { isError: false, id, preset, prompt: children.get(id)?.prompt, request,
           modelBadge: session === undefined ? undefined : browser.modelBadgeData(childState(session), model) }
       }
       const childState = session => ({ subagent: session.header.parentSession === undefined ? null : { address: {} } })
@@ -324,7 +336,7 @@ export function apply(ctx, config) {
           setup: async (agentCtx) => { await ctx.agentPresets.mount(agentCtx, 'standard') },
         })
         const liveRoot = liveHandle.agent
-        const liveSchema = ctx.tools.schemas(liveRoot).find(item => item.name === 'subagent')
+        const liveSchema = toolSchemas(ctx, liveRoot).find(item => item.name === 'subagent')
         const liveSection = (await ctx.systemPrompt.assemble({ scope: liveRoot }))
           .sections.find(section => section.name === 'dsh-subagent-hub')?.text
         report.checks.live = {
@@ -339,7 +351,7 @@ export function apply(ctx, config) {
       }
 
       await runConfigurationChecks(ctx, config, report)
-      report.configuration.standardTools = ctx.tools.schemas(root).map(tool => tool.name)
+      report.configuration.standardTools = toolSchemas(ctx, root).map(tool => tool.name)
       report.profilePatch = readFileSync(config.profilePatch, 'utf8')
     } catch (error) {
       report.fatal = String(error?.stack ?? error)

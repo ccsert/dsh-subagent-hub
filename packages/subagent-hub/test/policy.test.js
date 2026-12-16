@@ -36,20 +36,21 @@ test('the two layers are compared in both directions', () => {
 
 test('a Session without a captured allowlist has nothing to compare', () => {
   const layers = compareLayers([pair('p', 'flash')], undefined)
+  assert.equal(layers.hasSnapshot, false)
   assert.deepEqual(layers.session, [])
   assert.equal(sessionPolicyNotice(layers), '', 'no snapshot means no warning, not a false mismatch')
 })
 
-test('the notice names both layers, lists their routes, and asks for a new Session', () => {
+test('the notice reports only changed routes and asks for a new Session', () => {
   const notice = sessionPolicyNotice(compareLayers(
     [pair('p', 'flash'), pair('q', 'pro')],
     [pair('p', 'flash'), pair('r', 'old')],
   ))
   assert.match(notice, /Session model allowlist \(layer 2\/2\)/)
-  assert.match(notice, /captured its child model allowlist when it started: provider="p" model="flash", provider="r" model="old"/)
+  assert.doesNotMatch(notice, /provider="p" model="flash"/, 'the unchanged route is already in the catalog')
   assert.match(notice, /also allows provider="q" model="pro"/)
   assert.match(notice, /only from a new top-level Session/)
-  assert.match(notice, /still allows provider="r" model="old"/)
+  assert.match(notice, /snapshot still lists provider="r" model="old"/)
   assert.match(notice, /only a new top-level Session captures the current list/)
 })
 

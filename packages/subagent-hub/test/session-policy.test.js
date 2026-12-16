@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { buildCatalog } from '../lib/catalog.js'
+import { promptSection } from '../lib/prompt.js'
 import * as guards from '../lib/guard.js'
 import * as policy from '../lib/policy.js'
 import * as official from '../lib/official-settings.js'
@@ -15,7 +16,7 @@ const source = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
   .replace(/^import .*$/gm, '')
   .replace('export default class SubagentHub', 'class SubagentHub')
   .replace(/^export \{.*\}$/gm, '')
-const sandbox = { Service, z: schema, buildCatalog, ...guards, ...policy, ...official, setTimeout, clearTimeout }
+const sandbox = { Service, z: schema, buildCatalog, promptSection, ...guards, ...policy, ...official, setTimeout, clearTimeout }
 vm.runInNewContext(source + '\nglobalThis.Host = SubagentHub', sandbox)
 const SubagentHub = sandbox.Host
 
@@ -40,14 +41,15 @@ const parent = {
  * @param {Array<object>} [options.agents]
  * @param {object} [options.official] the public model-selection setting value
  */
-function service({ captured, routes = [flash, pro], agents = [], official, manageOfficialSettings = false } = {}) {
+function service({ captured, routes = [flash, pro], agents = [], official, liveAllowedRoutes, tools = toolset, manageOfficialSettings = false } = {}) {
   const warnings = []
   const hub = Object.create(SubagentHub.prototype)
   const entries = official === undefined ? [] : [{ options: { id: 'subagent-model-selection-settings', config: official } }]
   Object.defineProperty(hub, 'ctx', {
     value: {
       get: (name) => {
-        if (name === 'tools') return { get: tool => toolset[tool] }
+        if (name === 'tools') return { get: tool => tools[tool] }
+        if (name === 'subagentModelSelection' && liveAllowedRoutes) return { allowedRoutes: liveAllowedRoutes }
         if (name === 'sessionProjections') {
           return { stateOf: (session, key) => key === 'subagentModelSelectionPolicy' && session?.header?.id === 'parent' ? captured : undefined }
         }
@@ -94,7 +96,7 @@ test('the runtime context only grows when the Session snapshot diverges', () => 
   assert.equal(inSync.hub.sessionContextText(parent), '')
   const diverged = service({ captured: routesOf([flash]) })
   const text = diverged.hub.sessionContextText(parent)
-  assert.match(text, /captured its child model allowlist when it started: provider="deepseek-official" model="deepseek-flash"/)
+  assert.doesNotMatch(text, /model="deepseek-flash"/, 'unchanged routes are not repeated')
   assert.match(text, /only from a new top-level Session/)
   const unknown = service({})
   assert.equal(unknown.hub.sessionContextText(parent), '', 'no captured allowlist means nothing to warn about')
@@ -167,3 +169,40 @@ test('preExecute allows when the effort verdict itself throws', async () => {
 function routesOf(list) {
   return list.map(route => ({ provider: route.provider, model: route.model }))
 }
+
+test('system section does not advertise a route refused by a captured allowlist', () => {
+  const { hub } = service({ captured: [flash], agents: [{ id: 'review', description: 'Review', routes: ['pro'] }] })
+  const text = hub.sectionText(parent)
+  assert.match(text, /Hub route ID "flash"/)
+  assert.doesNotMatch(text, /deepseek-v4-pro/)
+  assert.match(text, /pro.*unavailable here/)
+})
+
+test('zero allowed routes is not the same as an unreadable policy', () => {
+  const empty = service({ captured: [] }).hub.sectionText(parent)
+  assert.match(empty, /No configured Hub route is available/)
+  assert.doesNotMatch(empty, /Hub route ID "(flash|pro)"/)
+  assert.match(service().hub.sectionText(parent), /Hub route ID "pro"/)
+})
+
+test('DSH 0.3 prompt reads the live native policy on every render', () => {
+  let allowed = [flash]
+  const { hub } = service({ liveAllowedRoutes: () => allowed })
+  assert.doesNotMatch(hub.sectionText(parent), /Hub route ID "pro"/)
+  allowed = [pro]
+  assert.match(hub.sectionText(parent), /Hub route ID "pro"/)
+  assert.doesNotMatch(hub.sectionText(parent), /Hub route ID "flash"/)
+  allowed = undefined
+  assert.match(hub.sectionText(parent), /Hub route ID "flash"/, 'disabled selection permits the inherited pair')
+  assert.doesNotMatch(hub.sectionText(parent), /Hub route ID "pro"/)
+})
+
+test('a later independent tool can expose the role selector', () => {
+  const { hub } = service({ agents: [{ id: 'review', description: 'FULL ROLE DESCRIPTION' }], tools: {
+    subagent: { parameters: { properties: { provider: {}, model: {} } } },
+    subagent_fork: { parameters: { properties: { agent_preset: {} } } },
+  } })
+  const text = hub.sectionText(parent)
+  assert.match(text, /FULL ROLE DESCRIPTION/)
+  assert.doesNotMatch(text, /No named-agent parameter/)
+})

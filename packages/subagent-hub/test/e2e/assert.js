@@ -67,7 +67,7 @@ check('the prompt section lists named agents, capability tags, routes, and model
     '`hub-agent-reviewer`',
     'Reviews a diff and reports findings',
     'tags: fast',
-    'routes: flash = provider="deepseek-official" model="deepseek-flash"',
+    'routes: flash)',
     '`provider="deepseek-official" model="deepseek-flash"` — tags: fast, cheap',
     '`provider="deepseek-official" model="deepseek-v4-pro"` — tags: reasoning',
     'Pass `agent_preset` to choose a named agent',
@@ -89,6 +89,15 @@ check('the Session captured allowlist is readable in the real runtime and matche
   assert.equal(policy.inSync, true, 'a fresh Session captures exactly the configured routes')
   assert.deepEqual(policy.captured.map(route => `${route.provider}/${route.model}`),
     configured.map(route => `${route.provider}/${route.model}`))
+})
+check('the actual prompt uses a captured policy on legacy DSH and live policy on modern DSH', () => {
+  const routePrompt = checks.routePrompt
+  assert.equal(routePrompt.livePolicy, report.capabilities?.sessionAllowlist === false)
+  assert.equal(routePrompt.advertised, routePrompt.livePolicy)
+  if (!routePrompt.livePolicy) {
+    assert.equal(routePrompt.refused.isError, true)
+    assert.match(routePrompt.refused.message, /Session model allowlist/)
+  }
 })
 check('an out-of-route provider/model is rejected by the guard with a reason', () => {
   assert.equal(checks.outOfRoute.isError, true)

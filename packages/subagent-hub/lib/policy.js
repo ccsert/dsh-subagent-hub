@@ -72,20 +72,21 @@ export function missingFrom(left, right) {
  * Compare the live configuration with one Session's captured allowlist.
  * @param {unknown} configRoutes configured route list (plugin configuration)
  * @param {unknown} sessionRoutes the Session's captured allowlist, or undefined when unknown
- * @returns {{ config: Array<{provider: string, model: string}>, session: Array<{provider: string, model: string}>,
+ * @returns {{ hasSnapshot: boolean, config: Array<{provider: string, model: string}>, session: Array<{provider: string, model: string}>,
  *   inSync: boolean, notInSession: Array<{provider: string, model: string}>, notInConfig: Array<{provider: string, model: string}> }}
  */
 export function compareLayers(configRoutes, sessionRoutes) {
   const config = routePairs(configRoutes)
   const session = routePairs(sessionRoutes)
   return {
+    hasSnapshot: Array.isArray(sessionRoutes),
     config,
     session,
     inSync: samePairs(config, session),
     // Allowed by the live configuration but missing from this Session's snapshot: reachable only
     // in a new Session.
     notInSession: missingFrom(config, session),
-    // Still enforced by this Session but no longer configured: it keeps working here only.
+    // The snapshot still contains the route, but the Hub no longer permits it.
     notInConfig: missingFrom(session, config),
   }
 }
@@ -96,15 +97,15 @@ export function compareLayers(configRoutes, sessionRoutes) {
  * @param {ReturnType<typeof compareLayers>} layers
  */
 export function sessionPolicyNotice(layers) {
-  if (layers.session.length === 0 || layers.inSync) return ''
-  const parts = [`This Session captured its child model allowlist when it started: ${describePairs(layers.session)}.`]
+  if (!layers.hasSnapshot || layers.inSync) return ''
+  const parts = []
   if (layers.notInSession.length > 0) {
     parts.push(`The live Hub route configuration also allows ${describePairs(layers.notInSession)}; those routes are reachable only from a new top-level Session.`)
   }
   if (layers.notInConfig.length > 0) {
-    parts.push(`It still allows ${describePairs(layers.notInConfig)}, which the current configuration no longer lists.`)
+    parts.push(`The snapshot still lists ${describePairs(layers.notInConfig)}, but the Hub no longer allows those routes.`)
   }
-  parts.push('Do not retry a refused route in this Session: only a new top-level Session captures the current list, because a child started under this one inherits the list above.')
+  parts.push('Do not retry a refused route in this Session: only a new top-level Session captures the current list, because a child started under this one inherits its existing snapshot.')
   return `Child model routes changed after this Session started (${LAYERS.session}). ${parts.join(' ')}`
 }
 

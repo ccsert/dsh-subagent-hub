@@ -352,6 +352,25 @@ export function apply(ctx, config) {
 
       await runConfigurationChecks(ctx, config, report)
       report.configuration.standardTools = toolSchemas(ctx, root).map(tool => tool.name)
+      const routeSetting = () => ctx.settings.describe().find(entry => entry.ns === 'subagent-hub')
+      const previousRoutes = routeSetting().value.routes
+      const setRoutes = async value => {
+        await ctx.settings.mutate('subagent-hub', [{ op: 'set', path: ['routes'], value }], routeSetting().revision)
+        await ctx.subagentHub.whenSettled()
+      }
+      const added = { id: 'new-fixture-route', provider: 'deepseek-official', model: 'unused-fixture-model' }
+      try {
+        await setRoutes([...previousRoutes, added])
+        const current = (await ctx.systemPrompt.assemble({ scope: root, agent: root }))
+          .sections.find(section => section.name === 'dsh-subagent-hub')?.text
+        const livePolicy = typeof ctx.subagentModelSelection.allowedRoutes === 'function'
+        report.checks.routePrompt = { livePolicy, advertised: current?.includes('Hub route ID "new-fixture-route"') === true }
+        if (!livePolicy) {
+          report.checks.routePrompt.refused = await call({ provider: added.provider, model: added.model })
+        }
+      } finally {
+        await setRoutes(previousRoutes)
+      }
       report.profilePatch = readFileSync(config.profilePatch, 'utf8')
     } catch (error) {
       report.fatal = String(error?.stack ?? error)

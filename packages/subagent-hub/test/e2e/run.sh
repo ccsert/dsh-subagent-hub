@@ -17,9 +17,9 @@ CLI_VERSION="$(node "$CLI" --version)"
 printf 'DSH SDK: %s (%s); CLI: %s (%s)\n' "$SDK_VERSION" "$DSH_PKG" "$CLI_VERSION" "$CLI"
 [ "$CLI_VERSION" = "$SDK_VERSION" ] || { echo 'SDK and CLI versions differ' >&2; exit 1; }
 [ -z "${DSH_EXPECT_VERSION:-}" ] || [ "$SDK_VERSION" = "$DSH_EXPECT_VERSION" ] || { echo "Expected DSH $DSH_EXPECT_VERSION, got $SDK_VERSION" >&2; exit 1; }
-case "$SDK_VERSION" in 0.2.2-rc.1|0.2.2-rc.2|0.3.0-rc.2) ;; *) echo "No e2e suite for DSH $SDK_VERSION" >&2; exit 1 ;; esac
-if [ "$SDK_VERSION" = '0.3.0-rc.2' ] && [ "${HUB_TEAM_E2E:-}" = 'true' ]; then
-  echo 'HUB_TEAM_E2E covers the 0.2.2 native spawn_teammate Team API, which DSH 0.3.0-rc.2 removed; use HUB_ROUTED_TEAM_E2E=true for 0.3.0-rc.2 Team routing.' >&2
+case "$SDK_VERSION" in 0.2.2-rc.1|0.2.2-rc.2|0.3.0-rc.2|0.3.0-rc.3) ;; *) echo "No e2e suite for DSH $SDK_VERSION" >&2; exit 1 ;; esac
+if { [ "$SDK_VERSION" = '0.3.0-rc.2' ] || [ "$SDK_VERSION" = '0.3.0-rc.3' ]; } && [ "${HUB_TEAM_E2E:-}" = 'true' ]; then
+  echo 'HUB_TEAM_E2E covers the 0.2.2 native spawn_teammate Team API, which DSH 0.3 removed; use HUB_ROUTED_TEAM_E2E=true for 0.3 Team routing.' >&2
   exit 1
 fi
 DEPS="$DSH_PKG/node_modules"
@@ -53,7 +53,7 @@ import json, os, sys
 path = sys.argv[1]
 manifest = json.load(open(path))
 bundles = manifest.setdefault('dsh', {}).setdefault('profile', {}).setdefault('bundles', [])
-if os.environ.get('SDK_VERSION') != '0.3.0-rc.2' and (os.environ.get('HUB_TEAM_E2E') == 'true' or os.environ.get('HUB_ROUTED_TEAM_E2E') == 'true'):
+if os.environ.get('SDK_VERSION') not in {'0.3.0-rc.2', '0.3.0-rc.3'} and (os.environ.get('HUB_TEAM_E2E') == 'true' or os.environ.get('HUB_ROUTED_TEAM_E2E') == 'true'):
     bundles.append('@deepseek-ai/dsh-experimental-agent-team-profile')
 if 'dsh-subagent-hub' not in bundles:
     bundles.append('dsh-subagent-hub')

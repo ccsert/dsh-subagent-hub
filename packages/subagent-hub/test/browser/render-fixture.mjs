@@ -63,7 +63,7 @@ const ctx = {
     }
   },
   remote: {
-    session: { async modelCatalog() { return { ok: true, value: { groups, failures: [] } } } },
+    models: { async catalog() { return { ok: true, value: { groups, failures: [] } } } },
     agentPresets: { async list() {
       qa.syncReads++
       if (qa.syncMode === 'hang') return new Promise(() => {})

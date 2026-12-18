@@ -1,29 +1,29 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/hero.webp" alt="Subagent Hub — Named roles. Clear routes. Visible models." width="100%">
+  <img src="https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/hero.webp" alt="Subagent Hub — Named roles. Clear routes. Visible models." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.0"><img src="https://img.shields.io/badge/version-0.15.0-66c8ab" alt="Version 0.15.0"></a>
-  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
-  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-323_unit-66c8ab" alt="323 development unit tests verified"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.1"><img src="https://img.shields.io/badge/version-0.15.1-66c8ab" alt="Version 0.15.1"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-325_unit-66c8ab" alt="325 development unit tests verified"></a>
 </p>
 
-<p align="center"><a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/README.md">简体中文</a> · <b>English</b></p>
+<p align="center"><a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/README.md">简体中文</a> · <b>English</b></p>
 
 # Subagent Hub
 
-Version 0.15.0 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/compatibility-rc2.md).
+Version 0.15.1 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-rc2.md).
 
-0.15.0 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; on 0.3.0-rc.2 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/compatibility-0.3.0-rc.2.md).
+0.15.1 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; on 0.3.0-rc.2 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-0.3.0-rc.2.md).
 
 **Roles, model selection context, and route boundaries for official DeepSeek Harness subagents.** Give the main agent useful reviewer, tester, or research roles; manage allowed models in Settings; inspect the most recent model request from a child conversation.
 
 Uses official `subagent` / `subagent_fork` dispatch, Agent Presets, and conversation UI. Keep your existing main-agent preset.
 
-**Cross-model collaboration:** 0.2.2-rc.2 uses native `subagent` / `subagent_fork`; `name` identifies the member and `agent_preset` selects the role. 0.2.2-rc.1 and 0.3.0-rc.2 use `hub_spawn_teammate` for cross-model Team members (enable Team mode first on 0.3.0-rc.2). The real Qoder checks are historical 0.13.0 evidence. See [Team model routing](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/team-model-routing.md).
+**Cross-model collaboration:** 0.2.2-rc.2 uses native `subagent` / `subagent_fork`; `name` identifies the member and `agent_preset` selects the role. 0.2.2-rc.1 and 0.3.0-rc.2 use `hub_spawn_teammate` for cross-model Team members (enable Team mode first on 0.3.0-rc.2). The real Qoder checks are historical 0.13.0 evidence. See [Team model routing](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/team-model-routing.md).
 
-[Install](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/install.md) · [Download a release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) · [Configuration example](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/examples/subagent-hub.yml) · [Changelog](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/CHANGELOG.md) · [Contribute](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/CONTRIBUTING.md)
+[Install](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/install.md) · [Download a release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) · [Configuration example](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/examples/subagent-hub.yml) · [Changelog](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CHANGELOG.md) · [Contribute](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md)
 
 ## Features
 
@@ -48,47 +48,47 @@ In the Usage tab, click status or model labels to hide or restore matching entri
 
 **Roles and the configuration assistant**
 
-![Actual configuration component with demo models and named agents](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/settings.webp)
+![Actual configuration component with demo models and named agents](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/settings.webp)
 
 **The latest child request**
 
-![Child header naming the model, with the full provider, model ID and reasoning effort in the details](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/model-badge.webp)
+![Child header naming the model, with the full provider, model ID and reasoning effort in the details](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/model-badge.webp)
 
 **Agent overview**
 
-![Default usage analysis: roles, actual routes, cache and retry coverage](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/overview-analysis.webp)
+![Default usage analysis: roles, actual routes, cache and retry coverage](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/overview-analysis.webp)
 
-![Overview monitor: each agent's task, current action, plan and report](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/overview-sidebar.webp)
+![Overview monitor: each agent's task, current action, plan and report](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/overview-sidebar.webp)
 
 **Usage by route**
 
-![Usage tab: total and cache hits, a route-colored treemap and ranked agents](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/usage-filters.webp)
+![Usage tab: total and cache hits, a route-colored treemap and ranked agents](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/usage-filters.webp)
 
 **Shared task board**
 
-![Native sidebar task filters, dependencies and owner navigation](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.0/docs/assets/task-board-sidebar.webp)
+![Native sidebar task filters, dependencies and owner navigation](https://raw.githubusercontent.com/ccsert/dsh-subagent-hub/v0.15.1/docs/assets/task-board-sidebar.webp)
 
-These are the actual plugin components rendered with demo data. They contain no user profile, private conversation, or credentials. See [screenshot provenance](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/screenshots.md) for provenance and historical 0.13.0 views; historical narrow views do not establish mobile acceptance for this release. The Hero was generated with [dsh-image-gen](https://github.com/shanliuling/dsh-image-gen).
+These are the actual plugin components rendered with demo data. They contain no user profile, private conversation, or credentials. See [screenshot provenance](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/screenshots.md) for provenance and historical 0.13.0 views; historical narrow views do not establish mobile acceptance for this release. The Hero was generated with [dsh-image-gen](https://github.com/shanliuling/dsh-image-gen).
 
 ## Quick start
 
 Development verification used isolated **`@deepseek-ai/dsh` 0.2.2-rc.1, 0.2.2-rc.2 and 0.3.0-rc.2** SDKs; the final release archive SDK gate is checked separately. Configure a working model provider in DSH first.
 
-1. Download `dsh-subagent-hub-0.15.0.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
+1. Download `dsh-subagent-hub-0.15.1.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
 2. Install it from the target profile directory:
 
    ```bash
-   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.0.tgz
+   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.1.tgz
    ```
 
 3. **Append** `"dsh-subagent-hub"` to `dsh.profile.bundles` in that profile's package manifest. Preserve existing bundles and restart DSH to load the plugin code.
 4. Open **Settings → Subagent Hub**, select models already available in your DSH, and add a role. Enable **Manage the official delegation settings** if you want Hub to synchronize the official allowlists. Save, then start a new conversation.
 
-Git checkout installation, profile locations, upgrades, and removal are covered in the [installation guide](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/install.md). The package is published as [dsh-subagent-hub](https://www.npmjs.com/package/dsh-subagent-hub); fixed GitHub release archives are also available. The Team/inheritance guard requires 0.10.2 or newer.
+Git checkout installation, profile locations, upgrades, and removal are covered in the [installation guide](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/install.md). The package is published as [dsh-subagent-hub](https://www.npmjs.com/package/dsh-subagent-hub); fixed GitHub release archives are also available. The Team/inheritance guard requires 0.10.2 or newer.
 
 ## Configuration assistant
 
-Click **Configuration assistant** in Settings, or select **Hub 配置助手** when starting a new conversation. Ask it to design roles, choose existing models and preview configuration changes before saving. It shares the settings namespace and rejects stale revisions. See [assistant and role setup](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/configuration-assistant.md).
+Click **Configuration assistant** in Settings, or select **Hub 配置助手** when starting a new conversation. Ask it to design roles, choose existing models and preview configuration changes before saving. It shares the settings namespace and rejects stale revisions. See [assistant and role setup](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/configuration-assistant.md).
 
 ## Minimal configuration
 
@@ -177,7 +177,7 @@ What this saves is **expensive-model tokens**, not total cost, and it does not f
 - **rc.2 named and nested delegation.** `name` identifies a member; `agent_preset` selects a role. The standard fork schema inherits its model and role composition. Role presets retain existing base delegation rows without adding permissions, allowlists, or depth. The native default `maxDepth=1` rejects grandchildren; nested roles require sufficient host depth (for example 3) and valid `allowedAgentPresets` authorization in the base preset.
 - **rc.2 effort.** Explicit `provider`/`model` without effort uses the model default, even on the parent route. Hub route defaults require an explicit effort; when inherited effort differs, retry with provider, model and `reasoning_effort` together. Explicit overrides are allowed.
 
-- **rc.1 Team context selects history.** Both Hub `fresh` and `fork` creations accept an explicit route; native `spawn_teammate` still inherits the Lead. Hub roles apply instructions and route limits, not a different base preset or tool composition. Native roster labels can retain the inherited creation model; inspect member request records for the actual model. See [Team model routing](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/team-model-routing.md).
+- **rc.1 Team context selects history.** Both Hub `fresh` and `fork` creations accept an explicit route; native `spawn_teammate` still inherits the Lead. Hub roles apply instructions and route limits, not a different base preset or tool composition. Native roster labels can retain the inherited creation model; inspect member request records for the actual model. See [Team model routing](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/team-model-routing.md).
 - **0.3.0-rc.2 Team requires Team mode.** `hub_spawn_teammate` appears after the root enables Team mode; members are created through public `startActivation`, accept an explicit route for `fresh` or `fork`, and keep Hub model pinning and cold recovery. Plain native Team members get no Hub binding.
 - **Global routes also guard inheritance.** A nonempty `routes` list bounds all three creation tools; out-of-list or unconfirmed models are refused. An empty list retains native inheritance. Existing members and later request rewrites are outside this creation check.
 - **Tags guide decisions.** Tags such as `fast`, `reasoning`, or `free` are maintained by you. Use a role's `routes` for a hard route boundary. Tags do not verify pricing or implement automatic fallback.
@@ -186,7 +186,7 @@ What this saves is **expensive-model tokens**, not total cost, and it does not f
 - **Managed settings are opt-in.** `manageOfficialSettings` defaults to `false`. Enabling it synchronizes official allowlists. Disabling it stops syncing and retains settings already written.
 - **rc.1 managed-write upgrade protection.** The Hub owns only `allowedAgentPresets` on the spawn delegation row (`@deepseek-ai/dsh-tool-subagent` with `provider: spawn`) inside an official preset. Each successful write records a Hub-owned baseline in `cordis.patch.yml.subagent-hub-baseline.json`, and the first write of a run copies the profile patch to `cordis.patch.yml.backup-<timestamp>-subagent-hub` first. After a DSH upgrade, only a preset the Hub wrote and the user has not edited is re-derived wholesale from the new shipped preset; a user-edited preset gets additive repairs only and is marked foreign, so it is never rebased again. A frozen snapshot written by an older version self-heals on the next sync. The primary repair signal is the authoritative preset activation diagnostic (`agentPresets.list()` `broken`): only rows in a line ending exactly `: never started` are removed, and only when the current shipped preset does not declare them; `waiting for` pending rows and base-declared rows are never deleted. Package resolution is a conservative secondary signal: only the running installation's own resolution anchor may decide, a development symlink or profile-local copy can only make the answer ambiguous, and a row neither signal can judge is reported in the log, never deleted. The spawn row is then restored to the current shipped config plus `allowedAgentPresets`, and every other row is left untouched.
 - **Existing conversations keep their tool schema.** Saved configuration is live; use a new conversation for newly added roles or tool parameters. Plugin code upgrades require a DSH restart.
-- **Desktop model badges need 0.10.3 or newer.** This fixes the required native list-slot registration field. A component demo is distinct from a reload of the current Desktop window; see the [mounting fix record](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/model-badge-acceptance.md).
+- **Desktop model badges need 0.10.3 or newer.** This fixes the required native list-slot registration field. A component demo is distinct from a reload of the current Desktop window; see the [mounting fix record](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/model-badge-acceptance.md).
 - **The model badge shows request history.** `lastUsed` identifies the latest request; a different `next` selection is shown separately. A ready empty history says “No request yet”; unavailable data says “Unconfirmed.” A request record does not establish success or billing, and forked history may include inherited requests.
 - **The summary names the model; the details keep the ids.** The header summary shows the catalog display name the configuration page uses (for example `Qwen3.8-Flash · Qoder CN`), and falls back to `provider · id tail` when the catalog does not list the route. The expanded details, and a planned route in the agent overview, always keep the exact provider and model id as evidence.
 
@@ -200,8 +200,8 @@ bash test.sh           # real DSH integration in a temporary DSH_HOME
 npm run pack:check     # inspect the distributable archive
 ```
 
-This version has **323 unit tests**. For the packaged SDK checks on macOS arm64 and their limits, see [compatibility and verification](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/compatibility-0.3.0-rc.2.md). The checks intercept model streams and do not certify a real provider or mobile UI.
+This version has **325 unit tests**. For the packaged SDK checks on macOS arm64 and their limits, see [compatibility and verification](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-0.3.0-rc.2.md). The checks intercept model streams and do not certify a real provider or mobile UI.
 
-Issues and PRs are welcome. Read [CONTRIBUTING](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/CONTRIBUTING.md), the [design notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/design.md), and the [release guide](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/docs/releasing.md). The previous v0.3.0 architecture remains available at its tag.
+Issues and PRs are welcome. Read [CONTRIBUTING](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md), the [design notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/design.md), and the [release guide](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/releasing.md). The previous v0.3.0 architecture remains available at its tag.
 
-[MIT License](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.0/LICENSE) · Maintained by [ccsert](https://github.com/ccsert)
+[MIT License](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/LICENSE) · Maintained by [ccsert](https://github.com/ccsert)

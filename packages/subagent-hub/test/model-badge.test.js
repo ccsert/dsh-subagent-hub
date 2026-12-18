@@ -200,3 +200,10 @@ test('the catalog is read once per runtime and a failed read keeps the raw ids',
   absent.load(undefined)
   assert.deepEqual(plain(absent.getSnapshot()), { status: 'unavailable', groups: [] })
 })
+
+test('model names load from the current models Remote', async () => {
+  const names = client().createModelNames()
+  await names.load({ models: { catalog: async () => ({ ok: true, value: { groups } }) } })
+  assert.equal(names.getSnapshot().status, 'ready')
+  assert.equal(names.getSnapshot().groups[0].models[0].name, groups[0].models[0].name)
+})

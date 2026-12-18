@@ -3,19 +3,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.0"><img src="https://img.shields.io/badge/version-0.15.0-66c8ab" alt="Version 0.15.0"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.1"><img src="https://img.shields.io/badge/version-0.15.1-66c8ab" alt="Version 0.15.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-323_unit-66c8ab" alt="323 development unit tests verified"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-325_unit-66c8ab" alt="325 development unit tests verified"></a>
 </p>
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
 # Subagent Hub
 
-0.15.0 保留 DSH 0.2.2-rc.2 原生具名委派，并改进设置页和子智能体总览。详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
+0.15.1 保留 DSH 0.2.2-rc.2 原生具名委派，并改进设置页和子智能体总览。详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
 
-0.15.0 同时兼容 DSH 0.3.0-rc.2：适配工具注册表、Include 的 YAML 解析与原生具名委派；跨模型 Team 入口 `hub_spawn_teammate` 在 0.3.0-rc.2 上通过公开子代理接口和 Team 模式提供。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
+0.15.1 同时兼容 DSH 0.3.0-rc.2：适配工具注册表、Include 的 YAML 解析与原生具名委派；跨模型 Team 入口 `hub_spawn_teammate` 在 0.3.0-rc.2 上通过公开子代理接口和 Team 模式提供。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
 
 给 DeepSeek Harness 的官方子 agent 补上**角色、模型选择信息和路由边界**。主 agent 可以找到适合的审查、测试或调研角色；你可以在设置里维护允许的模型，并在子会话中查看最近请求用了哪个模型。
 
@@ -85,11 +85,11 @@
 
 开发验证使用 **`@deepseek-ai/dsh` 0.2.2-rc.1、0.2.2-rc.2 和 0.3.0-rc.2** 隔离 SDK；最终发布归档的 SDK 门禁另行核对。先在 DSH 中配置好可以调用的模型供应商。
 
-1. 在 [Release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 下载 `dsh-subagent-hub-0.15.0.tgz`。
+1. 在 [Release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 下载 `dsh-subagent-hub-0.15.1.tgz`。
 2. 在目标 profile 目录安装归档：
 
    ```bash
-   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.0.tgz
+   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.1.tgz
    ```
 
 3. 向该 profile 的 `package.json` 中 `dsh.profile.bundles` **追加** `"dsh-subagent-hub"`，保留原有 bundle；重启 DSH 加载插件代码。
@@ -214,7 +214,7 @@ bash test.sh           # 真实 DSH 运行时集成验证，使用临时 DSH_HOM
 npm run pack:check     # 检查将交付的 npm 格式归档
 ```
 
-本版 **323 项单测**。发布归档在 Mac arm64 上的 SDK 验证范围见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。模型流由 fixture 拦截，未验证真实供应商或移动端。设置页与总览组件的历史验收见 [0.14.0 验收记录](docs/compatibility-rc2.md)。
+本版 **325 项单测**。发布归档在 Mac arm64 上的 SDK 验证范围见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。模型流由 fixture 拦截，未验证真实供应商或移动端。设置页与总览组件的历史验收见 [0.14.0 验收记录](docs/compatibility-rc2.md)。
 
 欢迎通过 [Issues](https://github.com/ccsert/dsh-subagent-hub/issues) 报告问题或提交 PR。架构、验证环境和发版步骤见 [CONTRIBUTING](CONTRIBUTING.md)、[设计说明](docs/design.md)和[发布指南](docs/releasing.md)。v0.3.0 的旧架构保留在对应 tag 中。
 

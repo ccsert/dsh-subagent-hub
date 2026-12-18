@@ -50,6 +50,20 @@ const catalogGroups = () => [
   { id: 'q', name: 'Provider Q', models: [{ id: 'big', name: 'Big' }] },
 ]
 
+test('catalog reads use the current models Remote and retain the legacy session Remote', async () => {
+  const { readModelCatalog } = loadClient()
+  const value = { groups: catalogGroups(), failures: [{ id: 'offline', name: 'Offline' }] }
+  let legacyCalls = 0
+  const current = { models: { catalog: async () => ({ ok: true, value }) },
+    session: { modelCatalog: async () => { legacyCalls++; throw new Error('legacy should not run') } } }
+  assert.deepEqual(plain(await readModelCatalog(current)), { ok: true, value })
+  assert.equal(legacyCalls, 0)
+  assert.deepEqual(plain(await readModelCatalog({ session: { modelCatalog: async () => ({ ok: true, value }) } })), { ok: true, value })
+  await assert.rejects(readModelCatalog({}), /model catalog/i)
+  assert.deepEqual(plain(await readModelCatalog({ models: { catalog: async () => ({ ok: false, error: 'offline' }) }, session: current.session })), { ok: false, error: 'offline' })
+  assert.equal(legacyCalls, 0, 'a failed current call does not silently mask a real error')
+})
+
 test('drafts round-trip a saved value, keep note, and drop blank rows', () => {
   const { draftsOf, valuesOf } = loadClient()
   const drafts = draftsOf(saved())

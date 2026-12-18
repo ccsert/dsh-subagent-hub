@@ -518,6 +518,19 @@ window.__ModuleLoader__.load({
     /** No catalog read yet; the raw ids stay readable in the meantime. */
     const NO_CATALOG = { status: 'idle', groups: [] }
 
+    /** Prefer the models Remote introduced by newer Hosts; older Hosts expose it on session. */
+    function modelCatalogReader(remote) {
+      if (typeof remote?.models?.catalog === 'function') return () => remote.models.catalog()
+      if (typeof remote?.session?.modelCatalog === 'function') return () => remote.session.modelCatalog()
+      return undefined
+    }
+
+    async function readModelCatalog(remote) {
+      const read = modelCatalogReader(remote)
+      if (!read) throw new Error('Model catalog Remote is unavailable')
+      return read()
+    }
+
     /**
      * One Host-wide model catalog, read at most once per client runtime. A display name only
      * decorates a recorded route, so a failed read degrades to raw ids: it never blocks, and
@@ -533,12 +546,12 @@ window.__ModuleLoader__.load({
       }
       const load = remote => {
         if (pending !== undefined || snapshot.status === 'ready') return pending
-        if (typeof remote?.session?.modelCatalog !== 'function') {
+        if (!modelCatalogReader(remote)) {
           if (snapshot.status !== 'unavailable') publish({ status: 'unavailable', groups: [] })
           return undefined
         }
         publish({ status: 'loading', groups: [] })
-        pending = Promise.resolve().then(() => remote.session.modelCatalog()).then(response => {
+        pending = readModelCatalog(remote).then(response => {
           const groups = response?.ok === false ? undefined : response?.value?.groups
           publish(Array.isArray(groups) && groups.length > 0 ? { status: 'ready', groups } : { status: 'unavailable', groups: [] })
         }).catch(() => publish({ status: 'unavailable', groups: [] }))
@@ -1785,7 +1798,7 @@ window.__ModuleLoader__.load({
       const loadCatalog = React.useCallback(async () => {
         setCatalog(current => ({ ...current, status: 'loading' }))
         try {
-          const response = await ctx.remote.session.modelCatalog()
+          const response = await readModelCatalog(ctx.remote)
           if (response.ok === false) {
             setCatalog(current => ({ ...current, status: 'error' }))
             return
@@ -3932,6 +3945,7 @@ button.sah-usage-tile{cursor:pointer}
       modelIdTail,
       routeModelName,
       routeLabel,
+      readModelCatalog,
       createModelNames,
       loadModelNames,
       NO_CATALOG,

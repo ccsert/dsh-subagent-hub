@@ -3,19 +3,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.0"><img src="https://img.shields.io/badge/version-0.15.0-66c8ab" alt="Version 0.15.0"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.1"><img src="https://img.shields.io/badge/version-0.15.1-66c8ab" alt="Version 0.15.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-323_unit-66c8ab" alt="323 development unit tests verified"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-325_unit-66c8ab" alt="325 development unit tests verified"></a>
 </p>
 
 <p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
 # Subagent Hub
 
-Version 0.15.0 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](docs/compatibility-rc2.md).
+Version 0.15.1 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](docs/compatibility-rc2.md).
 
-0.15.0 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; on 0.3.0-rc.2 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](docs/compatibility-0.3.0-rc.2.md).
+0.15.1 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; on 0.3.0-rc.2 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](docs/compatibility-0.3.0-rc.2.md).
 
 **Roles, model selection context, and route boundaries for official DeepSeek Harness subagents.** Give the main agent useful reviewer, tester, or research roles; manage allowed models in Settings; inspect the most recent model request from a child conversation.
 
@@ -74,11 +74,11 @@ These are the actual plugin components rendered with demo data. They contain no 
 
 Development verification used isolated **`@deepseek-ai/dsh` 0.2.2-rc.1, 0.2.2-rc.2 and 0.3.0-rc.2** SDKs; the final release archive SDK gate is checked separately. Configure a working model provider in DSH first.
 
-1. Download `dsh-subagent-hub-0.15.0.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
+1. Download `dsh-subagent-hub-0.15.1.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
 2. Install it from the target profile directory:
 
    ```bash
-   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.0.tgz
+   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.1.tgz
    ```
 
 3. **Append** `"dsh-subagent-hub"` to `dsh.profile.bundles` in that profile's package manifest. Preserve existing bundles and restart DSH to load the plugin code.
@@ -200,7 +200,7 @@ bash test.sh           # real DSH integration in a temporary DSH_HOME
 npm run pack:check     # inspect the distributable archive
 ```
 
-This version has **323 unit tests**. For the packaged SDK checks on macOS arm64 and their limits, see [compatibility and verification](docs/compatibility-0.3.0-rc.2.md). The checks intercept model streams and do not certify a real provider or mobile UI.
+This version has **325 unit tests**. For the packaged SDK checks on macOS arm64 and their limits, see [compatibility and verification](docs/compatibility-0.3.0-rc.2.md). The checks intercept model streams and do not certify a real provider or mobile UI.
 
 Issues and PRs are welcome. Read [CONTRIBUTING](CONTRIBUTING.md), the [design notes](docs/design.md), and the [release guide](docs/releasing.md). The previous v0.3.0 architecture remains available at its tag.
 

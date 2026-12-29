@@ -154,3 +154,13 @@ test('unlisted routes do not suggest a new Session when snapshots agree', () => 
     parameters, catalog: base.catalog, sessionPolicy: [route] })
   assert.doesNotMatch(reason, /new.*Session|older list/)
 })
+test('DSH 0.4 default subagent route does not inherit parent reasoning effort', () => {
+  const reason = verdict({
+    arguments: {},
+    parent: { options: { ...route, reasoningEffort: 'high' } },
+    explicitRouteEffortDefault: true,
+    defaultRoute: { provider: route.provider, model: route.model },
+  })
+  assert.ok(reason, 'default subagent route clears parent effort in DSH 0.4 and must require explicit effort')
+  assert.match(reason, /provider: "magpie-responses".*model: "codex\/gpt-6\.1-sol".*reasoning_effort: "high"` together/)
+})

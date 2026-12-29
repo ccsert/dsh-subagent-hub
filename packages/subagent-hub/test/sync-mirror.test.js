@@ -105,3 +105,22 @@ test('rows that already match are not rewritten', async () => {
   assert.deepEqual(report.presets, [])
   assert.deepEqual(editor.writes, [], 'a second sync must not reload the profile again')
 })
+
+test('mirroring model settings preserves DSH 0.4 defaultModel', async () => {
+  const withDefault = {
+    options: {
+      id: MODEL_SETTINGS_ID,
+      name: MODEL_SETTINGS_NAME,
+      config: { enabled: false, allowedModels: [], defaultModel: { provider: 'p', model: 'm' } },
+    },
+  }
+  const editor = fakeEditor([withDefault])
+  const report = await mirror(editor)
+
+  assert.equal(report.modelSettings, 'written')
+  assert.deepEqual(editor.writes[0].config, {
+    enabled: true,
+    allowedModels: [{ provider: 'p', model: 'm' }],
+    defaultModel: { provider: 'p', model: 'm' },
+  })
+})

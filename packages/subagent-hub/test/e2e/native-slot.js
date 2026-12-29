@@ -12,7 +12,7 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const sdk = process.env.DSH_SDK_DIR
 const sdkRequire = sdk ? createRequire(path.join(sdk, 'package.json')) : require
 
-function desktopRenderer(archive) {
+function readAsarFile(archive, segments) {
   const rawFs = process.versions.electron ? require('original-fs') : require('node:fs')
   const fd = rawFs.openSync(archive, 'r')
   try {
@@ -23,21 +23,32 @@ function desktopRenderer(archive) {
     rawFs.readSync(fd, bytes, 0, bytes.length, 16)
     const header = JSON.parse(bytes.toString())
     const prefixPath = header.files.dsh?.files.node_modules ? 'dsh/' : ''
-    const packages = prefixPath ? header.files.dsh.files.node_modules.files : header.files.node_modules.files
-    const root = packages['@deepseek-ai'].files['dsh-web-frontend'].files.dist.files.assets.files
-    const name = Object.keys(root).find(name => /^index-.*\.js$/.test(name))
-    assert.ok(name, 'Desktop renderer entry is present')
-    const entry = root[name]
-    const relative = `${prefixPath}node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/${name}`
-    if (entry.unpacked) return rawFs.readFileSync(path.join(archive + '.unpacked', relative), 'utf8')
-    const data = Buffer.alloc(entry.size)
-    rawFs.readSync(fd, data, 0, data.length, 8 + size + Number(entry.offset))
+    let node = prefixPath ? header.files.dsh.files.node_modules : header.files.node_modules
+    const parts = []
+    for (const seg of segments) {
+      if (!node?.files) return undefined
+      const key = typeof seg === 'function' ? Object.keys(node.files).find(seg) : seg
+      if (!key || !node.files[key]) return undefined
+      parts.push(key)
+      node = node.files[key]
+    }
+    const relative = `${prefixPath}node_modules/${parts.join('/')}`
+    if (node.unpacked) return rawFs.readFileSync(path.join(archive + '.unpacked', relative), 'utf8')
+    const data = Buffer.alloc(node.size)
+    rawFs.readSync(fd, data, 0, data.length, 8 + size + Number(node.offset))
     return data.toString()
   } finally { rawFs.closeSync(fd) }
 }
+function desktopRenderer(archive) {
+  const source = readAsarFile(archive, ['@deepseek-ai', 'dsh-web-frontend', 'dist', 'assets', name => /^index-.*\.js$/.test(name)])
+  assert.ok(source, 'Desktop renderer entry is present')
+  return source
+}
 function installedRenderer() {
   const archive = process.env.DSH_DESKTOP_ASAR ?? '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar'
-  if ((process.env.DSH_DESKTOP_ASAR || !sdk) && existsSync(archive)) return { source: desktopRenderer(archive), kind: 'installed DSH Desktop' }
+  if ((process.env.DSH_DESKTOP_ASAR || !sdk) && existsSync(archive)) {
+    return { source: desktopRenderer(archive), kind: 'installed DSH Desktop', archive }
+  }
   const manifest = sdkRequire.resolve('@deepseek-ai/dsh-web-frontend/package.json')
   const assets = path.join(path.dirname(manifest), 'dist/assets')
   const name = readdirSync(assets).find(name => /^index-.*\.js$/.test(name))
@@ -66,10 +77,15 @@ const renderer = installedRenderer()
 // the renderer entry. Prefer that module when it carries the validator; older SDKs fall
 // back to the renderer bundle.
 let registerSource = renderer.source
-try {
-  const slots = readFileSync(sdkRequire.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
-  if (slots.includes('requires options.id')) registerSource = slots
-} catch {}
+if (renderer.archive) {
+  const slots = readAsarFile(renderer.archive, ['@deepseek-ai', 'dsh-client-ui-slots', 'lib', 'client.js'])
+  if (slots?.includes('requires options.id')) registerSource = slots
+} else {
+  try {
+    const slots = readFileSync(sdkRequire.resolve('@deepseek-ai/dsh-client-ui-slots/client'), 'utf8')
+    if (slots.includes('requires options.id')) registerSource = slots
+  } catch {}
+}
 const register = actualListRegister(registerSource)
 const slot = 'conversation.session.header.utilities'
 const record = { spec: { kind: 'list', scope: 'session' }, entries: [] }
@@ -121,8 +137,11 @@ assert.match(namedHTML.match(/<summary[\s\S]*?<\/summary>/)[0], /M3\.1-Flash · 
 assert.doesNotMatch(namedHTML.match(/<summary[\s\S]*?<\/summary>/)[0], /MiniMax-M3\.1-Flash/)
 assert.match(namedHTML, /<dd>minimax<\/dd>/, 'the panel keeps the exact provider')
 assert.match(namedHTML, /<dd>MiniMax-M3\.1-Flash<\/dd>/, 'the panel keeps the exact model id')
-// Native sidebar type registry and keyed body seat, using the installed SDK implementation.
-const sidebarSource = readFileSync(sdkRequire.resolve('@deepseek-ai/dsh-client-ui-sidebar-right/client'), 'utf8')
+// Native sidebar type registry and keyed body seat, using the installed Desktop/SDK implementation.
+const sidebarSource = renderer.archive
+  ? readAsarFile(renderer.archive, ['@deepseek-ai', 'dsh-client-ui-sidebar-right', 'lib', 'client.js'])
+  : readFileSync(sdkRequire.resolve('@deepseek-ai/dsh-client-ui-sidebar-right/client'), 'utf8')
+assert.ok(sidebarSource, 'installed native sidebar client module is present')
 const classMatch = /(?:var|let|const)\s+SidebarRightTabRegistry\s*=\s*class\s*\{/.exec(sidebarSource)
 assert.ok(classMatch, 'installed native sidebar registry is present')
 const classStart = sidebarSource.indexOf('class', classMatch.index)

@@ -514,11 +514,29 @@ export default class SubagentHub extends Service {
         : String(child.session?.header?.parentSession) === String(parentId))).length
   }
 
+  /** Read the Host's default subagent route (DSH 0.3+/0.4) when the tool can apply it. */
+  defaultSubagentRoute(toolName, parameters) {
+    if (toolName === 'spawn_teammate' || !modelSelectionAvailable(parameters)) return undefined
+    try {
+      const route = this.ctx.get('subagentModelSelection')?.defaultRoute?.()
+      if (route !== null && typeof route === 'object'
+        && typeof route.provider === 'string' && route.provider !== ''
+        && typeof route.model === 'string' && route.model !== '') {
+        return { provider: route.provider, model: route.model }
+      }
+    } catch {
+      // Leave unreadable optional defaults to the official tool.
+    }
+    return undefined
+  }
+
   /**
    * Refuse a delegation that would break the session's concurrency limit or put a route-confined
    * named agent on another model.
    */
   preExecute(exec, next) {
+    let tool
+    let defaultRoute
     try {
       const busy = concurrencyVerdict({
         toolName: exec.name,
@@ -530,7 +548,8 @@ export default class SubagentHub extends Service {
       let args = exec.arguments
       let canSelectModel = true
       if (CREATION_TOOLS.includes(exec.name)) {
-        const tool = this.ctx.get('tools')?.get(exec.name, exec.agent)
+        tool = this.ctx.get('tools')?.get(exec.name, exec.agent)
+        defaultRoute = this.defaultSubagentRoute(exec.name, tool?.parameters)
         const reason = creationRouteVerdict({
           toolName: exec.name,
           arguments: args,
@@ -539,14 +558,15 @@ export default class SubagentHub extends Service {
           parameters: tool?.parameters,
           configured: (read(this.config.routes) ?? []).length > 0,
           sessionPolicy: this.sessionPolicy(exec.agent?.session),
+          defaultRoute,
         })
         if (reason !== undefined) return Promise.resolve({ kind: 'deny', reason })
         canSelectModel = modelSelectionAvailable(tool?.parameters)
         if (!canSelectModel) args = { ...args, provider: undefined, model: undefined }
       }
       if (exec.name !== 'spawn_teammate'
-        || Object.hasOwn(this.ctx.get('tools')?.get(exec.name, exec.agent)?.parameters?.properties ?? {}, 'agent_preset')) {
-        const reason = guardVerdict({ arguments: args, parent: exec.agent, catalog: this.catalog, canSelectModel })
+        || Object.hasOwn((tool ?? this.ctx.get('tools')?.get(exec.name, exec.agent))?.parameters?.properties ?? {}, 'agent_preset')) {
+        const reason = guardVerdict({ arguments: args, parent: exec.agent, catalog: this.catalog, canSelectModel, defaultRoute })
         if (reason !== undefined) return Promise.resolve({ kind: 'deny', reason })
       }
     } catch (error) {
@@ -557,13 +577,15 @@ export default class SubagentHub extends Service {
     }
     // Effort advice is fail-open, separately from the mandatory route guards above.
     try {
+      const parameters = (tool ?? this.ctx.get('tools')?.get(exec.name, exec.agent))?.parameters
       const reason = routeEffortVerdict({
         toolName: exec.name,
         arguments: exec.arguments,
         parent: exec.agent,
         catalog: this.catalog,
-        parameters: this.ctx.get('tools')?.get(exec.name, exec.agent)?.parameters,
+        parameters,
         explicitRouteEffortDefault: this.nativeNamedDelegation(),
+        defaultRoute: defaultRoute ?? this.defaultSubagentRoute(exec.name, parameters),
       })
       if (reason !== undefined) return Promise.resolve({ kind: 'deny', reason })
     } catch {

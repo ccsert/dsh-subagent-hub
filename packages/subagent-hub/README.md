@@ -5,8 +5,8 @@
 <p align="center">
   <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.1"><img src="https://img.shields.io/badge/version-0.15.1-66c8ab" alt="Version 0.15.1"></a>
   <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
-  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-325_unit-66c8ab" alt="325 development unit tests verified"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.4.0--rc.1-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 through 0.4.0-rc.1"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-330_unit-66c8ab" alt="330 development unit tests verified"></a>
 </p>
 
 <p align="center"><a href="https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/README.md">简体中文</a> · <b>English</b></p>
@@ -15,13 +15,13 @@
 
 Version 0.15.1 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-rc2.md).
 
-0.15.1 also supports DSH 0.3.0-rc.2: the plugin uses the tool registry, Include's YAML entry parser, and native named delegation; on 0.3.0-rc.2 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-0.3.0-rc.2.md).
+0.15.1 also supports DSH 0.3.x and **0.4.0-rc.1** (`>=0.2.2-rc.1 <0.5`): the plugin uses the tool registry, Include's YAML entry parser, native named delegation, and DSH 0.4 default subagent route (`defaultModel` / `defaultRoute()`) guarding; on 0.3+/0.4 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-0.3.0-rc.2.md) and [DSH 0.4 compatibility notes](https://github.com/ccsert/dsh-subagent-hub/blob/main/docs/compatibility-0.4.md).
 
 **Roles, model selection context, and route boundaries for official DeepSeek Harness subagents.** Give the main agent useful reviewer, tester, or research roles; manage allowed models in Settings; inspect the most recent model request from a child conversation.
 
 Uses official `subagent` / `subagent_fork` dispatch, Agent Presets, and conversation UI. Keep your existing main-agent preset.
 
-**Cross-model collaboration:** 0.2.2-rc.2 uses native `subagent` / `subagent_fork`; `name` identifies the member and `agent_preset` selects the role. 0.2.2-rc.1 and 0.3.0-rc.2 use `hub_spawn_teammate` for cross-model Team members (enable Team mode first on 0.3.0-rc.2). The real Qoder checks are historical 0.13.0 evidence. See [Team model routing](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/team-model-routing.md).
+**Cross-model collaboration:** 0.2.2-rc.2 uses native `subagent` / `subagent_fork`; `name` identifies the member and `agent_preset` selects the role. 0.2.2-rc.1 and 0.3.x / 0.4.x use `hub_spawn_teammate` for cross-model Team members (enable Team mode first on 0.3+/0.4). The real Qoder checks are historical 0.13.0 evidence. See [Team model routing](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/team-model-routing.md).
 
 [Install](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/install.md) · [Download a release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) · [Configuration example](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/examples/subagent-hub.yml) · [Changelog](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CHANGELOG.md) · [Contribute](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md)
 
@@ -35,7 +35,7 @@ Uses official `subagent` / `subagent_fork` dispatch, Agent Presets, and conversa
 | **Per-session concurrency** | Limit child agents in each parent session, alongside DSH's global capacity |
 | **Native settings form** | Search, collapse, and reorder roles and models in separate Roles, Models and General tabs; filter models by provider |
 | **Configuration assistant** | Design roles and adjust settings in the Hub 配置助手 mode; preview changes and save to the same configuration as the settings page |
-| **Cross-model Team** | Native named delegation on 0.2.2-rc.2; `hub_spawn_teammate` on 0.2.2-rc.1 and 0.3.0-rc.2 |
+| **Cross-model Team** | Native named delegation on 0.2.2-rc.2; `hub_spawn_teammate` on 0.2.2-rc.1 and 0.3.x / 0.4.x |
 | **Request model visibility** | Read the latest provider/model from the child header; expand for full IDs and recorded reasoning effort |
 | **Route reasoning effort** | Give each route a default `reasoning_effort`; when the main agent omits it, the Hub refuses with an exact retry, and explicit values win |
 | **Agent overview** (optional) | A live header monitor: each child's task, current action, plan, report, model and effort, token use by route, and new-result and stall alerts; off by default |
@@ -72,7 +72,7 @@ These are the actual plugin components rendered with demo data. They contain no 
 
 ## Quick start
 
-Development verification used isolated **`@deepseek-ai/dsh` 0.2.2-rc.1, 0.2.2-rc.2 and 0.3.0-rc.2** SDKs; the final release archive SDK gate is checked separately. Configure a working model provider in DSH first.
+Development verification used isolated **`@deepseek-ai/dsh` 0.2.2-rc.1, 0.2.2-rc.2, 0.3.0-rc.2–rc.4, and 0.4.0-rc.1** SDKs; the final release archive SDK gate is checked separately. Configure a working model provider in DSH first.
 
 1. Download `dsh-subagent-hub-0.15.1.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
 2. Install it from the target profile directory:
@@ -200,7 +200,7 @@ bash test.sh           # real DSH integration in a temporary DSH_HOME
 npm run pack:check     # inspect the distributable archive
 ```
 
-This version has **325 unit tests**. For the packaged SDK checks on macOS arm64 and their limits, see [compatibility and verification](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-0.3.0-rc.2.md). The checks intercept model streams and do not certify a real provider or mobile UI.
+This version has **330 unit tests**. For the packaged SDK checks on macOS arm64 and their limits, see [0.3.0-rc.2 compatibility](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/compatibility-0.3.0-rc.2.md) and [DSH 0.4 compatibility](https://github.com/ccsert/dsh-subagent-hub/blob/main/docs/compatibility-0.4.md). The checks intercept model streams and do not certify a real provider or mobile UI.
 
 Issues and PRs are welcome. Read [CONTRIBUTING](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/CONTRIBUTING.md), the [design notes](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/design.md), and the [release guide](https://github.com/ccsert/dsh-subagent-hub/blob/v0.15.1/docs/releasing.md). The previous v0.3.0 architecture remains available at its tag.
 

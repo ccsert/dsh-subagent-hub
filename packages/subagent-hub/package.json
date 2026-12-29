@@ -48,7 +48,7 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.4"
+    "@deepseek-ai/dsh": ">=0.2.2-rc.1 <0.5"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
@@ -68,6 +68,6 @@
     "model-routing"
   ],
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.4"
+    "dsh": ">=0.2.2-rc.1 <0.5"
   }
 }

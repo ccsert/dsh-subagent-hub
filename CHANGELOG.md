@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.16.0 — DSH 0.4 兼容与默认子代理路由守卫
+
+### 兼容性
+
+- 支持 DeepSeek Harness 0.4.0-rc.1 及 0.3.0-rc.3 / rc.4：放宽 `engines.dsh` 与 `@deepseek-ai/dsh` `peerDependencies` 至 `>=0.2.2-rc.1 <0.5`，并在 `test.sh` 与 `test/e2e/run.sh` 纳入 `0.3.0-rc.3`–`rc.5` 与 `0.4.0-rc.1`（#11、#12、#13）。详见 [DSH 0.4 兼容性说明](docs/compatibility-0.4.md)。
+
+### 修复与守卫
+
+- 适配 DSH 0.3+/0.4 官方默认子代理模型 `subagentModelSelection.defaultRoute()`（`defaultModel`）：`SubagentHub.preExecute` 与 `guard.js`（`effectiveRoute`、`creationRouteVerdict`、`guardVerdict`、`routeEffortVerdict`）在支持模型选择的非 `spawn_teammate` 工具上优先按默认子代理路由判定，防止越界 `defaultModel` 绕过路由守卫，避免父模型未列但 `defaultModel` 合法时误拒，并在命中带默认推理强度的路线时要求显式传入 `provider`、`model` 与 `reasoning_effort`；官方设置镜像保留已有 `defaultModel`（#13）。
+
+### 测试与文档
+
+- 修复 `test/e2e/native-slot.js`，支持在仅指定 `DSH_DESKTOP_ASAR`（无 `DSH_SDK_DIR`）时直接从 macOS Desktop `app.asar` 读取客户端插槽与右侧栏模块；补充 5 项单测（共 330 项）与 DSH 0.4 兼容性文档（#13）。
+
+感谢 [gengwg](https://github.com/gengwg) 贡献 #11 与 #12。
+
 ## 0.15.1 — 模型目录兼容修复
 
 - 兼容新版宿主的 `models.catalog()` 模型目录接口，旧宿主继续使用 `session.modelCatalog()`；设置页、成员模型名称与总览共用相同读取逻辑。

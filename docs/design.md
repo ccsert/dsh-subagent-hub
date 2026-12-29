@@ -1,6 +1,6 @@
 # dsh-subagent-hub 设计（v2）
 
-> 状态：0.15.0；版本验证范围见 [兼容性说明](compatibility-0.3.0-rc.2.md)。
+> 状态：0.16.0；版本验证范围见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md) 与 [DSH 0.4 兼容性说明](compatibility-0.4.md)。
 > 以下历史设计中的 rc.1 Team 行为按该版本理解；当前 Desktop 本地试用、热加载与设置页验收记录见 [兼容性说明](compatibility-rc2.md)。
 > 旧方案（M0–M4）完整保留在 git tag **v0.3.0**，作为回滚点。
 

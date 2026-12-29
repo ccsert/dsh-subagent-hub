@@ -1,6 +1,6 @@
 # DSH 0.4 兼容性说明
 
-本页记录 Subagent Hub 对 **DSH 0.4.0-rc.1**（及 0.3.0-rc.3 / rc.4 / rc.5）的兼容适配与验证边界。旧文档中的「rc.2」指 DSH 0.2.2-rc.2；0.3.0-rc.2 迁移基础见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md)。
+本页记录 Subagent Hub **0.16.0** 对 **DSH 0.4.0-rc.1**（及 0.3.0-rc.3 / rc.4 / rc.5）的兼容适配与验证边界。旧文档中的「rc.2」指 DSH 0.2.2-rc.2；0.3.0-rc.2 迁移基础见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md)。
 
 ## 运行时变化与适配
 
@@ -14,11 +14,12 @@
 
 ## 验证与边界
 
-在 macOS arm64 上使用隔离 `@deepseek-ai/dsh@0.4.0-rc.1`、本机已安装 DeepSeek Harness Desktop `0.4.0-rc.1` `app.asar` 与现有 `0.2.2-rc.1` CLI 回归验证（均使用临时 `DSH_HOME`、拦截模型流，不访问真实付费模型或正式用户会话）：
+在 macOS arm64 上从正式候选归档 `dsh-subagent-hub-0.16.0.tgz` 解包（`HUB_PACKAGE_DIR`），使用隔离 `@deepseek-ai/dsh@0.4.0-rc.1`、隔离 `0.4.0-rc.1` CLI 安装检查与本机已安装 DeepSeek Harness Desktop `0.4.0-rc.1` `app.asar` 完成定向验证，并复用本分支此前在 `0.2.2-rc.1` CLI 上完成的回归证据（均使用临时 `DSH_HOME`、拦截模型流，不访问真实付费模型或正式用户会话）：
 
 - 单元测试：330 项通过，0 失败（含 DSH 0.4 `defaultRoute()` 守卫、推理强度与 `defaultModel` 镜像保留回归）。
-- 默认 e2e（隔离 `@deepseek-ai/dsh@0.4.0-rc.1`）：32 项通过，0 失败。
-- Team 路由 e2e（`HUB_ROUTED_TEAM_E2E=true`，`@deepseek-ai/dsh@0.4.0-rc.1`）：初始进程 46 项、第二进程恢复 17 项通过。
+- 默认 e2e（解包正式归档 + 隔离 `@deepseek-ai/dsh@0.4.0-rc.1`）：32 项通过，0 失败。
+- Team 路由 e2e（解包正式归档 + `HUB_ROUTED_TEAM_E2E=true`，`@deepseek-ai/dsh@0.4.0-rc.1`）：初始进程 46 项、第二进程恢复 17 项通过。
+- 隔离安装检查（临时 `DSH_HOME` + `0.4.0-rc.1` CLI `dsh plugin add`）：`dsh-subagent-hub@0.16.0` 安装并列出，无版本兼容拦截。
 - 原生插槽回归：同时通过隔离 `@deepseek-ai/dsh@0.4.0-rc.1` SDK 与本机已安装 DeepSeek Harness Desktop `0.4.0-rc.1` `app.asar` 验证。
 - 文档与归档检查：`npm run docs:check`、`npm run pack:check` 通过。
 

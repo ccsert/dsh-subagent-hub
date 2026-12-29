@@ -127,3 +127,22 @@ test('rc2 Team service cannot activate the legacy Hub lifecycle wrapper', async 
   await sandbox.install({ ctx: { inject: (_dependencies, callback) => callback(ctx) } })
   assert.equal(writes, 0, 'rc2 creates members only through native subagent tools')
 })
+test('Host preExecute enforces DSH 0.4 subagentModelSelection.defaultRoute()', async () => {
+  const hub = host(nativeRuntime)
+  let defaultRoute = { provider: 'foreign', model: 'cheap' }
+  const origGet = hub.ctx.get
+  hub.ctx.get = name => name === 'subagentModelSelection' ? { defaultRoute: () => defaultRoute } : origGet(name)
+  const next = async () => ({ kind: 'allow' })
+  // Parent is on the allowed route, but defaultRoute is outside Hub routes -> denied.
+  const denied = await hub.preExecute({ name: 'subagent', arguments: { agent_preset: 'hub-agent-reviewer' }, agent: { options: { ...route, reasoningEffort: 'high' } } }, next)
+  assert.equal(denied.kind, 'deny')
+  assert.match(denied.reason, /would use provider="foreign" model="cheap"/)
+  // Parent is unlisted, defaultRoute matches the allowed route -> effort guard enforces explicit effort on defaultRoute.
+  defaultRoute = { provider: route.provider, model: route.model }
+  const effort = await hub.preExecute({ name: 'subagent', arguments: { agent_preset: 'hub-agent-reviewer' }, agent: { options: { provider: 'other', model: 'lead' } } }, next)
+  assert.equal(effort.kind, 'deny')
+  assert.match(effort.reason, /reasoning_effort: "high"` together/)
+  // Passing explicit provider, model, and reasoning_effort succeeds.
+  const allowed = await hub.preExecute({ name: 'subagent', arguments: { agent_preset: 'hub-agent-reviewer', provider: route.provider, model: route.model, reasoning_effort: 'high' }, agent: { options: { provider: 'other', model: 'lead' } } }, next)
+  assert.equal(allowed.kind, 'allow')
+})

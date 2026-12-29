@@ -2,7 +2,7 @@
 
 插件已发布到 [npm](https://www.npmjs.com/package/dsh-subagent-hub)，也通过 [GitHub Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 提供固定归档。Team 与继承路由守卫需要 0.10.2 或更高版本。
 
-0.15.1 的最低要求是 **DSH 0.2.2-rc.1**。本版的验证范围和 Team 功能边界见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md)。不把 0.3.0-alpha.1 视为已验证版本；0.3 用户建议升级到 0.3.0-rc.2。插件升级需要重启宿主；升级前保留已有 profile 配置。先在 DSH 中配置并验证要使用的模型供应商。
+0.15.1 的最低要求是 **DSH 0.2.2-rc.1**，当前声明兼容范围 `>=0.2.2-rc.1 <0.5`。本版的验证范围和 Team 功能边界见 [0.3.0-rc.2 兼容性说明](compatibility-0.3.0-rc.2.md) 与 [DSH 0.4 兼容性说明](compatibility-0.4.md)。插件升级需要重启宿主；升级前保留已有 profile 配置。先在 DSH 中配置并验证要使用的模型供应商。
 
 CLI 管理的独立 profile 可以使用 `dsh plugin --profile web add dsh-subagent-hub@0.15.1`。Desktop 用户应使用应用自身的插件安装/管理入口；若按下文手动修改 Desktop profile，先退出应用，完成后再启动。
 

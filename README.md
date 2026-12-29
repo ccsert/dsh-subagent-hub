@@ -5,8 +5,8 @@
 <p align="center">
   <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.1"><img src="https://img.shields.io/badge/version-0.15.1-66c8ab" alt="Version 0.15.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.3.0--rc.2-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 and 0.3.0-rc.2"></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-325_unit-66c8ab" alt="325 development unit tests verified"></a>
+  <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.4.0--rc.1-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 through 0.4.0-rc.1"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-330_unit-66c8ab" alt="330 development unit tests verified"></a>
 </p>
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
@@ -15,13 +15,13 @@
 
 0.15.1 保留 DSH 0.2.2-rc.2 原生具名委派，并改进设置页和子智能体总览。详见 [rc.2 兼容与验收](docs/compatibility-rc2.md)。
 
-0.15.1 同时兼容 DSH 0.3.0-rc.2：适配工具注册表、Include 的 YAML 解析与原生具名委派；跨模型 Team 入口 `hub_spawn_teammate` 在 0.3.0-rc.2 上通过公开子代理接口和 Team 模式提供。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。
+0.15.1 同时兼容 DSH 0.3.x 与 **0.4.0-rc.1**（声明范围 `>=0.2.2-rc.1 <0.5`）：适配工具注册表、Include 的 YAML 解析、原生具名委派以及 DSH 0.4 官方默认子代理模型（`defaultModel` / `defaultRoute()`）守卫；跨模型 Team 入口 `hub_spawn_teammate` 在 0.3+/0.4 上通过公开子代理接口和 Team 模式提供。详见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md) 与 [DSH 0.4 兼容性说明](docs/compatibility-0.4.md)。
 
 给 DeepSeek Harness 的官方子 agent 补上**角色、模型选择信息和路由边界**。主 agent 可以找到适合的审查、测试或调研角色；你可以在设置里维护允许的模型，并在子会话中查看最近请求用了哪个模型。
 
 沿用官方 `subagent` / `subagent_fork`、Agent Presets 和会话界面，安装后继续使用原来的主会话预设。
 
-**跨模型协作：** 0.2.2-rc.2 使用原生 `subagent` / `subagent_fork`；`name` 是成员身份，`agent_preset` 是角色。0.2.2-rc.1 与 0.3.0-rc.2 的跨模型 Team 使用 `hub_spawn_teammate`（0.3.0-rc.2 需先开启 Team 模式）。0.13.0 的真实 Qoder 验证属于历史记录，详见 [Team 模型路由](docs/team-model-routing.md)。
+**跨模型协作：** 0.2.2-rc.2 使用原生 `subagent` / `subagent_fork`；`name` 是成员身份，`agent_preset` 是角色。0.2.2-rc.1 与 0.3.x / 0.4.x 的跨模型 Team 使用 `hub_spawn_teammate`（0.3+/0.4 需先开启 Team 模式）。0.13.0 的真实 Qoder 验证属于历史记录，详见 [Team 模型路由](docs/team-model-routing.md)。
 
 [安装](docs/install.md) · [下载 Release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) · [配置示例](examples/subagent-hub.yml) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
 
@@ -35,7 +35,7 @@
 | **会话并发上限** | 限制一个父会话同时运行的子 agent 数量，与官方全局容量同时生效 |
 | **原生配置表单** | 在 **设置 → 子代理中枢** 按角色、模型、常规分区配置；角色和模型支持搜索、折叠与排序，模型还可按供应商筛选 |
 | **配置助手模式** | 使用「Hub 配置助手」设计角色和调整设置，先预览再保存，界面与助手编辑同一份配置 |
-| **跨模型 Team** | 0.2.2-rc.2 使用原生具名委派；0.2.2-rc.1 与 0.3.0-rc.2 使用 `hub_spawn_teammate` |
+| **跨模型 Team** | 0.2.2-rc.2 使用原生具名委派；0.2.2-rc.1 与 0.3.x / 0.4.x 使用 `hub_spawn_teammate` |
 | **请求模型可见** | 子会话标题栏显示最近请求的供应商与模型，展开读取完整 id 与推理强度 |
 | **路线推理强度** | 每条路线可设默认 `reasoning_effort`；主 agent 漏传时 Hub 拒绝并给出精确重试写法，显式值优先 |
 | **子智能体总览**（可选） | 标题栏实时监控：每个子 agent 的任务、当前动作、计划、汇报、模型与推理强度，按路线的 Token 用量，新结果与可能卡住提醒；默认关闭 |
@@ -83,7 +83,7 @@
 
 ## 快速开始
 
-开发验证使用 **`@deepseek-ai/dsh` 0.2.2-rc.1、0.2.2-rc.2 和 0.3.0-rc.2** 隔离 SDK；最终发布归档的 SDK 门禁另行核对。先在 DSH 中配置好可以调用的模型供应商。
+开发验证使用 **`@deepseek-ai/dsh` 0.2.2-rc.1、0.2.2-rc.2、0.3.0-rc.2–rc.4 和 0.4.0-rc.1** 隔离 SDK；最终发布归档的 SDK 门禁另行核对。先在 DSH 中配置好可以调用的模型供应商。
 
 1. 在 [Release](https://github.com/ccsert/dsh-subagent-hub/releases/latest) 下载 `dsh-subagent-hub-0.15.1.tgz`。
 2. 在目标 profile 目录安装归档：
@@ -214,7 +214,7 @@ bash test.sh           # 真实 DSH 运行时集成验证，使用临时 DSH_HOM
 npm run pack:check     # 检查将交付的 npm 格式归档
 ```
 
-本版 **325 项单测**。发布归档在 Mac arm64 上的 SDK 验证范围见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md)。模型流由 fixture 拦截，未验证真实供应商或移动端。设置页与总览组件的历史验收见 [0.14.0 验收记录](docs/compatibility-rc2.md)。
+本版 **330 项单测**。发布归档与隔离 SDK 验证范围见 [0.3.0-rc.2 兼容性说明](docs/compatibility-0.3.0-rc.2.md) 与 [DSH 0.4 兼容性说明](docs/compatibility-0.4.md)。模型流由 fixture 拦截，未验证真实供应商或移动端。设置页与总览组件的历史验收见 [0.14.0 验收记录](docs/compatibility-rc2.md)。
 
 欢迎通过 [Issues](https://github.com/ccsert/dsh-subagent-hub/issues) 报告问题或提交 PR。架构、验证环境和发版步骤见 [CONTRIBUTING](CONTRIBUTING.md)、[设计说明](docs/design.md)和[发布指南](docs/releasing.md)。v0.3.0 的旧架构保留在对应 tag 中。
 

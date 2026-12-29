@@ -139,3 +139,39 @@ test('an inherited route captured by the Session still passes without provider/m
   assert.match(reason, /allows this route, but this Session keeps the older list/)
   assert.match(reason, /no provider\/model selector/, 'a model-less tool keeps its own guidance')
 })
+
+// ── DSH 0.3+/0.4 host default subagent route ─────────────────────────────────────────────────
+
+test('host default subagent route overrides parent inheritance for omitted model fields', () => {
+  const def = { provider: 'p', model: 'flash' }
+  assert.deepEqual(effectiveRoute({}, parent('foreign', 'other'), def), { provider: 'p', model: 'flash', source: 'default subagent' })
+  assert.deepEqual(effectiveRoute({ provider: 'p', model: 'pro' }, parent('foreign', 'other'), def), { provider: 'p', model: 'pro', source: 'requested' })
+  // Parent is unlisted, but DSH 0.4 default subagent route is allowed -> allow.
+  assert.equal(creationRouteVerdict({
+    toolName: 'subagent', arguments: {}, parent: parent('foreign', 'other'),
+    catalog, parameters: selecting, defaultRoute: def,
+  }), undefined)
+  assert.equal(guardVerdict({
+    arguments: { agent_preset: 'hub-agent-reviewer' }, parent: parent('foreign', 'other'),
+    catalog, canSelectModel: true, defaultRoute: def,
+  }), undefined)
+})
+
+test('an unlisted or role-disallowed host default subagent route is refused even when parent is allowed', () => {
+  const unlisted = creationRouteVerdict({
+    toolName: 'subagent', arguments: {}, parent: parent('p', 'flash'),
+    catalog, parameters: selecting, defaultRoute: { provider: 'foreign', model: 'cheap' },
+  })
+  assert.match(unlisted, /would use provider="foreign" model="cheap"/)
+  const roleRefused = guardVerdict({
+    arguments: { agent_preset: 'hub-agent-reviewer' }, parent: parent('p', 'flash'),
+    catalog, canSelectModel: true, defaultRoute: { provider: 'p', model: 'pro' },
+  })
+  assert.match(roleRefused, /would use the default subagent route provider="p" model="pro"/)
+  assert.match(roleRefused, /Pass `provider` and `model` together/)
+  // Model-less tools ignore defaultRoute and continue checking parent inheritance.
+  assert.equal(creationRouteVerdict({
+    toolName: 'subagent_fork', arguments: {}, parent: parent('p', 'flash'),
+    catalog, parameters: { properties: { prompt: {} } }, defaultRoute: { provider: 'foreign', model: 'cheap' },
+  }), undefined)
+})

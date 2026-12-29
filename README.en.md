@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.15.1"><img src="https://img.shields.io/badge/version-0.15.1-66c8ab" alt="Version 0.15.1"></a>
+  <a href="https://github.com/ccsert/dsh-subagent-hub/releases/tag/v0.16.0"><img src="https://img.shields.io/badge/version-0.16.0-66c8ab" alt="Version 0.16.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <a href="docs/install.md"><img src="https://img.shields.io/badge/DSH_SDK-0.2.2--rc.1_--_0.4.0--rc.1-7087ad" alt="Tested with DSH SDK 0.2.2-rc.1 through 0.4.0-rc.1"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/development-330_unit-66c8ab" alt="330 development unit tests verified"></a>
@@ -13,9 +13,9 @@
 
 # Subagent Hub
 
-Version 0.15.1 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](docs/compatibility-rc2.md).
+Version 0.16.0 retains native named delegation on DSH 0.2.2-rc.2, and keeps the Settings and overview improvements introduced in 0.14.0. See the [rc.2 compatibility and verification notes](docs/compatibility-rc2.md).
 
-0.15.1 also supports DSH 0.3.x and **0.4.0-rc.1** (`>=0.2.2-rc.1 <0.5`): the plugin uses the tool registry, Include's YAML entry parser, native named delegation, and DSH 0.4 default subagent route (`defaultModel` / `defaultRoute()`) guarding; on 0.3+/0.4 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](docs/compatibility-0.3.0-rc.2.md) and [DSH 0.4 compatibility notes](docs/compatibility-0.4.md).
+0.16.0 also supports DSH 0.3.x and **0.4.0-rc.1** (`>=0.2.2-rc.1 <0.5`): the plugin uses the tool registry, Include's YAML entry parser, native named delegation, and DSH 0.4 default subagent route (`defaultModel` / `defaultRoute()`) guarding; on 0.3+/0.4 the cross-model Team entry `hub_spawn_teammate` uses the public subagent API with Team mode. See the [0.3.0-rc.2 compatibility notes](docs/compatibility-0.3.0-rc.2.md) and [DSH 0.4 compatibility notes](docs/compatibility-0.4.md).
 
 **Roles, model selection context, and route boundaries for official DeepSeek Harness subagents.** Give the main agent useful reviewer, tester, or research roles; manage allowed models in Settings; inspect the most recent model request from a child conversation.
 
@@ -74,11 +74,11 @@ These are the actual plugin components rendered with demo data. They contain no 
 
 Development verification used isolated **`@deepseek-ai/dsh` 0.2.2-rc.1, 0.2.2-rc.2, 0.3.0-rc.2–rc.4, and 0.4.0-rc.1** SDKs; the final release archive SDK gate is checked separately. Configure a working model provider in DSH first.
 
-1. Download `dsh-subagent-hub-0.15.1.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
+1. Download `dsh-subagent-hub-0.16.0.tgz` from [Releases](https://github.com/ccsert/dsh-subagent-hub/releases/latest).
 2. Install it from the target profile directory:
 
    ```bash
-   pnpm add /absolute/path/to/dsh-subagent-hub-0.15.1.tgz
+   pnpm add /absolute/path/to/dsh-subagent-hub-0.16.0.tgz
    ```
 
 3. **Append** `"dsh-subagent-hub"` to `dsh.profile.bundles` in that profile's package manifest. Preserve existing bundles and restart DSH to load the plugin code.
